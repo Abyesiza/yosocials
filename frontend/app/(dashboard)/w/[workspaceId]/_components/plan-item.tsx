@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LuImagePlus } from "react-icons/lu";
 import { Avatar, Button, Card, ErrorNote, PlatformIcon, platformLabel, StatusBadge, Textarea } from "@/app/components/ui";
 import { api } from "@/app/lib/api/client";
-import type { PlatformInfo, Post, PostTarget } from "@/app/lib/api/types";
+import type { PlatformInfo, Post, PostTarget, RemoveTargetResult } from "@/app/lib/api/types";
 import { clockIn, shortZone } from "@/app/lib/audience";
 import { ChangeTime } from "./schedule-suggestions";
 import { useWorkspace } from "./workspace-context";
@@ -36,7 +36,7 @@ export function PlanItem({
   const [error, setError] = useState<unknown>(null);
   const { account } = target;
   const platform = platformLabel(account.platform);
-  const changeable = target.status === "draft" || target.status === "scheduled";
+  const changeable = target.status === "draft" || target.status === "scheduled" || target.status === "failed";
   const patchTarget = (body: object) => api<Post>(`${base}/posts/${post.id}/targets/${target.id}`, { method: "PATCH", body });
 
   async function run(kind: NonNullable<typeof busy>, task: () => Promise<void>) {
@@ -53,11 +53,14 @@ export function PlanItem({
 
   const saveText = () => run("text", async () => { onPost(await patchTarget({ text })); setEditing(false); });
   const approve = () => run("approve", async () => onPost(await api<Post>(`${base}/posts/${post.id}/schedule`, { body: { targetIds: [target.id] } })));
+  // Only this account's version: the post's other accounts keep theirs.
   const remove = () => {
-    const others = post.targets.length - 1;
-    const extra = others > 0 ? ` It also deletes this post’s version for ${others} other ${others === 1 ? "account" : "accounts"}.` : "";
-    if (!confirm(`Delete this draft for ${account.displayName} on ${platform}?${extra} This can’t be undone.`)) return;
-    void run("delete", async () => { await api(`${base}/posts/${post.id}`, { method: "DELETE" }); onRemove(post.id); });
+    if (!confirm(`Delete this draft for ${account.displayName} on ${platform}? This can’t be undone.`)) return;
+    void run("delete", async () => {
+      const left = await api<RemoveTargetResult>(`${base}/posts/${post.id}/targets/${target.id}`, { method: "DELETE" });
+      if (left.post) onPost(left.post);
+      else onRemove(post.id);
+    });
   };
 
   return (
@@ -88,6 +91,8 @@ export function PlanItem({
         <p className="mt-3 whitespace-pre-wrap text-[15px] leading-6 text-foreground">{target.text}</p>
       )}
 
+      {target.lastError && <p className="mt-3 text-xs text-destructive">{target.lastError}</p>}
+
       {post.media.length === 0 && (
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
           <LuImagePlus className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -104,7 +109,7 @@ export function PlanItem({
           <ChangeTime accountId={account.id} zone={zone} current={target.scheduledAt} onPick={async (scheduledAt) => onPost(await patchTarget({ scheduledAt }))} />
         )}
         {changeable && !editing && <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit text</Button>}
-        {target.status === "draft" && <Button size="sm" variant="destructive-ghost" loading={busy === "delete"} onClick={remove}>Delete draft</Button>}
+        {(target.status === "draft" || target.status === "failed") && <Button size="sm" variant="destructive-ghost" loading={busy === "delete"} onClick={remove}>Delete draft</Button>}
       </div>
       <div className="mt-3 space-y-2 empty:hidden">
         <ErrorNote error={error} />

@@ -15,7 +15,12 @@ import { SchedulingService } from '../scheduling/scheduling.service.js';
 import { TrendsService } from '../trends/trends.service.js';
 import type { TrendSnapshot } from '../trends/trends.types.js';
 import type { Slot } from '../scheduling/slot-finder.js';
-import { describeDay, localTime } from '../scheduling/time-zone.js';
+import {
+  addDays,
+  describeDay,
+  localTime,
+  startOfDay,
+} from '../scheduling/time-zone.js';
 import type {
   DraftVariantsDto,
   DraftVariantsResponseDto,
@@ -46,6 +51,41 @@ import {
 
 /** Earliest a planned post may go out, from now. */
 const MIN_LEAD_MS = 10 * 60_000;
+const DAY_MS = 86_400_000;
+/** Plans up to this long are one model call; longer ones go a week at a time. */
+const SINGLE_CALL_DAYS = 10;
+/** How far back the planner looks at what's already been posted. */
+const CONTEXT_BEFORE_MS = 7 * DAY_MS;
+
+/**
+ * [start, end) windows for a plan: the whole plan, or one per week. Weeks
+ * break at the audience's midnight, so no day falls in two windows.
+ */
+export function planWindows(
+  startDate: Date,
+  days: number,
+  timeZone: string,
+): { start: Date; end: Date }[] {
+  const end = new Date(startDate.getTime() + days * DAY_MS);
+  if (days <= SINGLE_CALL_DAYS) return [{ start: startDate, end }];
+  const firstDay = localTime(startDate, timeZone).day;
+  const breaks: Date[] = [];
+  for (let week = 1; ; week++) {
+    const at = startOfDay(addDays(firstDay, week * 7), timeZone);
+    if (at >= end) break;
+    breaks.push(at);
+  }
+  return [startDate, ...breaks].map((start, i) => ({
+    start,
+    end: breaks[i] ?? end,
+  }));
+}
+
+/** "09:05" on the audience's clock. */
+function clockOf(at: Date, timeZone: string): string {
+  const { minutes } = localTime(at, timeZone);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
 
 /**
  * The planning agent. It only ever creates drafts: nothing it writes is
@@ -68,44 +108,128 @@ export class AgentService {
     return { model: this.model.modelName, searchWeb: this.model.canSearchWeb };
   }
 
+  /**
+   * Plans posts as drafts. Plans longer than ten days go a week at a time,
+   * so each week sees what the weeks before it planned.
+   */
   async planCalendar(
     workspaceId: string,
     dto: PlanCalendarDto,
   ): Promise<PlanCalendarResponseDto> {
     const contexts = await this.loadContexts(workspaceId, dto.accountIds);
-    const byId = new Map(contexts.map((c) => [c.account.id, c]));
     const audience = await this.scheduling.audience(workspaceId);
     const timeZone = dto.timezone ?? audience.timeZone;
-    // Never plan into the past: a window starting "today" begins at midnight,
-    // and an approved past time would publish the moment it's scheduled.
-    const start = new Date(
-      Math.max(dto.startDate.getTime(), Date.now() + MIN_LEAD_MS),
-    );
-    const end = new Date(dto.startDate.getTime() + dto.days * 86_400_000);
-    const firstDay = localTime(start, timeZone).day;
-    const lastDay = localTime(new Date(end.getTime() - 1), timeZone).day;
-
     const country = dto.country ?? audience.country;
     // Shared, cached public trend lists; never Gemini's grounded output (Google's terms).
     const trends: TrendSnapshot | null =
       dto.useTrends && country ? await this.trends.forCountry(country) : null;
 
+    const posts: PostResponseDto[] = [];
+    const skipped: string[] = [];
+    let grounding: GroundingInfo | null = null;
+    for (const [i, window] of planWindows(
+      dto.startDate,
+      dto.days,
+      timeZone,
+    ).entries()) {
+      const result = await this.planWindow(workspaceId, {
+        brief: dto.brief,
+        contexts,
+        timeZone,
+        country,
+        trends,
+        postsPerWeekPerAccount: dto.postsPerWeekPerAccount,
+        ...window,
+        // One web search per plan: later weeks reuse the brief, not new results.
+        searchWeb: dto.searchWeb && i === 0,
+      });
+      posts.push(...result.posts);
+      skipped.push(...result.skipped);
+      grounding ??= result.grounding;
+    }
+
+    this.logger.log(
+      `Planned ${posts.length} post(s), skipped ${skipped.length} suggestion(s)`,
+    );
+    return {
+      model: this.model.modelName,
+      timeZone,
+      posts,
+      skipped,
+      trends,
+      grounding,
+    };
+  }
+
+  /** One model call for [start, end), saved as drafts. */
+  private async planWindow(
+    workspaceId: string,
+    input: {
+      brief: string;
+      contexts: AccountContext[];
+      timeZone: string;
+      country: string | null;
+      trends: TrendSnapshot | null;
+      postsPerWeekPerAccount: number;
+      start: Date;
+      end: Date;
+      searchWeb: boolean;
+    },
+  ): Promise<{
+    posts: PostResponseDto[];
+    skipped: string[];
+    grounding: GroundingInfo | null;
+  }> {
+    const { contexts, timeZone, end } = input;
+    const byId = new Map(contexts.map((c) => [c.account.id, c]));
+    // Never plan into the past: a window starting "today" begins at midnight,
+    // and an approved past time would publish the moment it's scheduled.
+    const start = new Date(
+      Math.max(input.start.getTime(), Date.now() + MIN_LEAD_MS),
+    );
+    if (start >= end) return { posts: [], skipped: [], grounding: null };
+    const firstDay = localTime(start, timeZone).day;
+    const lastDay = localTime(new Date(end.getTime() - 1), timeZone).day;
+    const days = Math.max(1, (end.getTime() - start.getTime()) / DAY_MS);
+
+    const calendar = await this.posts.onCalendar(
+      workspaceId,
+      new Date(start.getTime() - CONTEXT_BEFORE_MS),
+      new Date(end.getTime() + DAY_MS),
+    );
+
     const { output, grounding } = await this.askGrounded(
       ModelCalendarOutput,
       {
         prompt: calendarPrompt({
-          brief: dto.brief,
+          brief: input.brief,
           accounts: contexts,
           firstDay,
           lastDay,
           timeZone,
-          country,
-          postsPerWeekPerAccount: dto.postsPerWeekPerAccount,
-          ...(trends?.items.length && { trends: this.trends.digest(trends) }),
+          country: input.country,
+          postsPerWeekPerAccount: input.postsPerWeekPerAccount,
+          postsPerAccount: Math.max(
+            1,
+            Math.round((input.postsPerWeekPerAccount * days) / 7),
+          ),
+          existing: calendar.map((t) => ({
+            day: localTime(t.publishedAt ?? t.scheduledAt!, timeZone).day,
+            clock: clockOf(t.publishedAt ?? t.scheduledAt!, timeZone),
+            platformName: this.registry.get(t.account.platform).displayName,
+            handle: t.account.handle,
+            inPlan: byId.has(t.accountId),
+            status: t.status,
+            title: t.post.title,
+            text: t.effectiveText(t.post),
+          })),
+          ...(input.trends?.items.length && {
+            trends: this.trends.digest(input.trends),
+          }),
         }),
         jsonSchema: CALENDAR_SCHEMA,
       },
-      dto.searchWeb,
+      input.searchWeb,
     );
 
     const skipped: string[] = [];
@@ -170,18 +294,7 @@ export class AgentService {
       );
       created.push(this.posts.respond(saved));
     }
-
-    this.logger.log(
-      `Planned ${created.length} post(s), skipped ${skipped.length} suggestion(s)`,
-    );
-    return {
-      model: this.model.modelName,
-      timeZone,
-      posts: created,
-      skipped,
-      trends,
-      grounding,
-    };
+    return { posts: created, skipped, grounding };
   }
 
   /**
@@ -201,6 +314,8 @@ export class AgentService {
       timeZone,
       start,
       end,
+      [],
+      { includeDrafts: true },
     );
     const slots = new Map<ModelTargetOutput, Slot>();
     const queue = planned

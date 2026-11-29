@@ -97,6 +97,8 @@ export class SchedulingService {
   /**
    * One finder per account, already holding its scheduled and published
    * posts around [from, to], so every slot it hands out respects them.
+   * Planning also counts drafts that have a time, so a new plan doesn't
+   * land on top of one still waiting for approval.
    */
   async finders(
     accounts: SocialAccount[],
@@ -104,12 +106,14 @@ export class SchedulingService {
     from: Date,
     to: Date,
     excludeTargetIds: string[] = [],
+    { includeDrafts = false }: { includeDrafts?: boolean } = {},
   ): Promise<Map<string, SlotFinder>> {
     const busy = await this.busy(
       accounts.map((a) => a.id),
       new Date(from.getTime() - BUSY_MARGIN_MS),
       new Date(to.getTime() + BUSY_MARGIN_MS),
       excludeTargetIds,
+      includeDrafts ? [...BUSY_STATUSES, TargetStatus.Draft] : BUSY_STATUSES,
     );
     return new Map(
       accounts.map((account) => {
@@ -214,13 +218,14 @@ export class SchedulingService {
     from: Date,
     to: Date,
     excludeTargetIds: string[],
+    statuses: TargetStatus[],
   ): Promise<Map<string, BusyTime[]>> {
     const rows = await this.targets
       .createQueryBuilder('t')
       .select(['t.id', 't.accountId', 't.scheduledAt', 't.publishedAt'])
       .where({
         accountId: In(accountIds),
-        status: In(BUSY_STATUSES),
+        status: In(statuses),
         ...(excludeTargetIds.length > 0 && { id: Not(In(excludeTargetIds)) }),
       })
       .andWhere(

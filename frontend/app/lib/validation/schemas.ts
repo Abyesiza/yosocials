@@ -47,7 +47,7 @@ export const memberSchema = z.object({
 export const planSchema = z.object({
   brief: z.string().trim().min(10, "Describe the goal in at least 10 characters").max(4000, "Use 4000 characters or fewer"),
   startDate: z.string().min(1, "Pick a start date"),
-  days: z.coerce.number().int("Enter a whole number of days").min(1, "Plan at least 1 day").max(31, "Plan up to 31 days at a time"),
+  days: z.coerce.number().int("Enter a whole number of days").min(1, "Plan at least 1 day").max(35, "Plan up to 5 weeks at a time"),
   postsPerWeekPerAccount: z.coerce.number().int("Enter a whole number of posts").min(1, "Choose at least 1 post a week").max(21, "Choose up to 21 posts a week"),
 });
 

@@ -20,5 +20,6 @@ import { PublishingService } from './publishing.service.js';
   ],
   controllers: [PublishingController],
   providers: [PublishingService, PublishingScheduler],
+  exports: [PublishingService],
 })
 export class PublishingModule {}

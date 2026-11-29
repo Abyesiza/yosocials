@@ -1,3 +1,4 @@
+import { Autopilot } from '../modules/agent/entities/autopilot.entity.js';
 import { SocialAccount } from '../modules/accounts/entities/social-account.entity.js';
 import { PostMetricSnapshot } from '../modules/analytics/entities/post-metric-snapshot.entity.js';
 import { RefreshToken } from '../modules/auth/entities/refresh-token.entity.js';
@@ -21,4 +22,5 @@ export const ENTITIES = [
   PostTarget,
   PostMetricSnapshot,
   ProviderSession,
+  Autopilot,
 ];

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
-import { Button, Card, CardHeader, EmptyState, ErrorNote, PageHeader, StatusBadge } from "@/app/components/ui";
+import { Button, Card, CardHeader, EmptyState, ErrorNote, PageHeader, platformLabel, StatusBadge } from "@/app/components/ui";
 import { FeedSkeleton, PageHeaderSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
-import type { PlatformInfo, Post, PublishOutcome } from "@/app/lib/api/types";
+import type { PlatformInfo, Post, PublishOutcome, RemoveTargetResult } from "@/app/lib/api/types";
 import { dateTime } from "@/app/lib/format";
 import { MediaPicker, toMediaBody, type DraftMedia } from "./media-picker";
 import { resolveZone } from "./calendar-utils";
@@ -54,6 +54,8 @@ export function PostView() {
   const publishNow = () =>
     run("publish", async () => {
       const outcomes = await api<PublishOutcome[]>(`${base}/posts/${post.id}/publish`, { method: "POST" });
+      // Accounts publish independently: show the ones that went out, then any that didn’t.
+      await mutate();
       const failed = outcomes.filter((o) => o.error);
       if (failed.length) throw new Error(failed.map((f) => f.error).join("\n"));
     });
@@ -63,6 +65,18 @@ export function PostView() {
     void run("delete", async () => {
       await api(`${base}/posts/${post.id}`, { method: "DELETE" });
       router.push(href());
+    });
+  };
+
+  const removeTarget = (targetId: string, name: string) => {
+    const last = post.targets.length === 1;
+    const message = last
+      ? `Delete the ${name} version? It’s the only one, so the whole post is deleted. This can’t be undone.`
+      : `Delete the ${name} version? The other accounts keep theirs. This can’t be undone.`;
+    if (!confirm(message)) return;
+    void run(`remove-${targetId}`, async () => {
+      const left = await api<RemoveTargetResult>(`${base}/posts/${post.id}/targets/${targetId}`, { method: "DELETE" });
+      if (left.postDeleted) router.push(href());
     });
   };
 
@@ -100,6 +114,8 @@ export function PostView() {
                 await mutate();
               }}
               onSave={(changes) => run(`save-${t.id}`, () => api(`${base}/posts/${post.id}/targets/${t.id}`, { method: "PATCH", body: changes }))}
+              onRemove={() => removeTarget(t.id, `${t.account.displayName} (${platformLabel(t.account.platform)})`)}
+              removing={busy === `remove-${t.id}`}
             />
           ))}
         </div>

@@ -154,3 +154,24 @@ export function describeDay(day: string): string {
     .format(new Date(`${day}T12:00:00Z`))
     .replace(',', '');
 }
+
+/** "YYYY-MM-DD" plus `days` (negative to go back). */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** The moment a local day "YYYY-MM-DD" starts in the zone. */
+export function startOfDay(day: string, timeZone: string): Date {
+  let at = Date.parse(`${day}T00:00:00Z`);
+  // Two passes settle the zone's offset, including across a DST change.
+  for (let i = 0; i < 2; i++) {
+    const local = localTime(new Date(at), timeZone);
+    const dayDiff =
+      (Date.parse(`${local.day}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) /
+      86_400_000;
+    at -= (dayDiff * 1440 + local.minutes) * 60_000;
+  }
+  return new Date(at);
+}

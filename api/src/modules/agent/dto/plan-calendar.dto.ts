@@ -43,12 +43,18 @@ export class PlanCalendarDto {
   @IsDate({ message: 'Choose a start date' })
   startDate: Date;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 31, default: 7 })
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 35,
+    default: 7,
+    description:
+      'Up to five weeks. Plans over ten days are written a week at a time.',
+  })
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Plan between 1 and 31 days' })
-  @Min(1, { message: 'Plan between 1 and 31 days' })
-  @Max(31, { message: 'Plan between 1 and 31 days' })
+  @IsInt({ message: 'Plan between 1 and 35 days' })
+  @Min(1, { message: 'Plan between 1 and 35 days' })
+  @Max(35, { message: 'Plan between 1 and 35 days' })
   days = 7;
 
   @ApiPropertyOptional({

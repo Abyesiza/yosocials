@@ -196,6 +196,28 @@ export class EnvironmentVariables {
   @Transform(toBoolean)
   @IsBoolean()
   SCHEDULER_ENABLED = true;
+
+  /**
+   * Inngest (app.inngest.com → your app → Manage → Signing key). Runs every
+   * background job on Vercel: publishing at the scheduled minute, the
+   * catch-up sweep, metrics and autopilot. Jobs are served at /api/inngest.
+   */
+  @IsOptional()
+  @IsString()
+  INNGEST_SIGNING_KEY?: string;
+
+  /** Inngest event key (Manage → Event keys), used to send "post scheduled" events. */
+  @IsOptional()
+  @IsString()
+  INNGEST_EVENT_KEY?: string;
+
+  /**
+   * Talk to a local Inngest Dev Server (`npx inngest-cli dev`) instead of
+   * Inngest Cloud: "1", or the Dev Server's URL.
+   */
+  @IsOptional()
+  @IsString()
+  INNGEST_DEV?: string;
 }
 
 export function validateEnv(

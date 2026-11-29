@@ -45,7 +45,8 @@ const STYLE: Record<Platform, { layout: Layout; frame: string }> = {
   discord: { layout: "grid", frame: "max-w-md rounded-md" },
   linkedin: { layout: "mosaic", frame: "rounded-md" },
   telegram: { layout: "mosaic", frame: "rounded-xl" },
-  tiktok: { layout: "vertical", frame: "mx-auto max-w-72 rounded-lg" },
+  // w-full: in a flex column (the feed card), mx-auto alone shrinks the frame to nothing.
+  tiktok: { layout: "vertical", frame: "mx-auto w-full max-w-72 rounded-lg" },
 };
 
 const BADGE = "pointer-events-none absolute rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white";

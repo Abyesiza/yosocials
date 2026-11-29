@@ -1,11 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Between, In, Not, Repository } from 'typeorm';
+import { errorMessage } from '../../common/http/error-message.js';
 import type { Paginated } from '../../common/dto/pagination-query.dto.js';
 import { MediaStorageService } from '../../common/storage/media-storage.service.js';
 import { MEDIA_TYPES } from '../../common/storage/media-types.js';
@@ -13,6 +15,7 @@ import { AccountsService } from '../accounts/accounts.service.js';
 import type { SocialAccount } from '../accounts/entities/social-account.entity.js';
 import type { PublishInput } from '../integrations/interfaces/platform-provider.interface.js';
 import { IntegrationsRegistry } from '../integrations/integrations.registry.js';
+import { JobQueue } from '../jobs/job-queue.service.js';
 import { SchedulingService } from '../scheduling/scheduling.service.js';
 import { textLength } from '../../common/text/text-length.js';
 import type { CreatePostDto } from './dto/create-post.dto.js';
@@ -63,6 +66,7 @@ export class PostsService {
     private readonly registry: IntegrationsRegistry,
     private readonly storage: MediaStorageService,
     private readonly scheduling: SchedulingService,
+    private readonly jobs: JobQueue,
   ) {}
 
   async create(
@@ -120,7 +124,32 @@ export class PostsService {
     this.assertReady(post, scheduled);
     await this.assertSpacing(workspaceId, scheduled);
     const saved = await this.posts.save(post);
+    await this.jobs.targetsScheduled(scheduled);
     return this.findOne(workspaceId, saved.id);
+  }
+
+  /**
+   * Every account's posts in the workspace due or published in [from, to],
+   * failed ones aside: what's already on the calendar, for the planner.
+   */
+  onCalendar(workspaceId: string, from: Date, to: Date): Promise<PostTarget[]> {
+    return this.targets.find({
+      where: [
+        {
+          post: { workspaceId },
+          status: Not(TargetStatus.Failed),
+          scheduledAt: Between(from, to),
+        },
+        {
+          post: { workspaceId },
+          status: Not(TargetStatus.Failed),
+          publishedAt: Between(from, to),
+        },
+      ],
+      relations: { post: true, account: true },
+      order: { scheduledAt: 'ASC' },
+      take: 300,
+    });
   }
 
   async findAll(
@@ -212,6 +241,8 @@ export class PostsService {
       );
     }
     if (dto.text !== undefined) target.text = dto.text;
+    // A draft's note (e.g. why it couldn't publish) is stale once it's edited.
+    if (target.status === TargetStatus.Draft) target.lastError = null;
     if (dto.options !== undefined) {
       target.options = await this.parseOptions(
         target.account,
@@ -231,6 +262,16 @@ export class PostsService {
       ) {
         target.status = TargetStatus.Draft;
       }
+      // A new future time for a failed or missed post schedules it again.
+      if (
+        target.status === TargetStatus.Failed &&
+        dto.scheduledAt &&
+        dto.scheduledAt.getTime() > Date.now()
+      ) {
+        target.status = TargetStatus.Scheduled;
+        target.attempts = 0;
+        target.lastError = null;
+      }
     }
     this.assertTextFits(post, [target]);
     if (target.status === TargetStatus.Scheduled) {
@@ -238,10 +279,42 @@ export class PostsService {
       if (moved) await this.assertSpacing(workspaceId, [target]);
     }
     await this.targets.save(target);
+    if (moved && target.status === TargetStatus.Scheduled) {
+      await this.jobs.targetsScheduled([target]);
+    }
     return this.findOne(workspaceId, postId);
   }
 
-  /** Approves draft (or failed) targets for publishing at their scheduledAt. */
+  /**
+   * Deletes one account's version of a post. Deleting the last one deletes
+   * the post. Returns the post that's left, or null.
+   */
+  async removeTarget(
+    workspaceId: string,
+    postId: string,
+    targetId: string,
+  ): Promise<Post | null> {
+    const post = await this.findOne(workspaceId, postId);
+    const target = this.getTarget(post, targetId);
+    if (!EDITABLE_STATUSES.includes(target.status)) {
+      throw new ConflictException(
+        `The ${this.registry.get(target.account.platform).displayName} version is ${target.status === TargetStatus.Published ? 'already published' : 'being published'}, so it can’t be deleted here. Delete it on ${this.registry.get(target.account.platform).displayName} instead.`,
+      );
+    }
+    if (post.targets.length === 1) {
+      await this.remove(workspaceId, postId);
+      return null;
+    }
+    await this.targets.delete({ id: target.id, postId: post.id });
+    return this.findOne(workspaceId, postId);
+  }
+
+  /**
+   * Approves draft (or failed) targets for publishing at their scheduledAt.
+   * Each account is checked on its own: the ones that pass are scheduled,
+   * and the others stay as they were with the reason in `lastError`. Fails
+   * only when none can be scheduled.
+   */
   async schedule(
     workspaceId: string,
     postId: string,
@@ -257,32 +330,71 @@ export class PostsService {
         'There are no drafts in this post to schedule.',
       );
     }
+    const approved: PostTarget[] = [];
+    const rejected: { target: PostTarget; problem: string }[] = [];
     for (const target of chosen) {
-      if (
-        target.status !== TargetStatus.Draft &&
-        target.status !== TargetStatus.Failed
-      ) {
-        throw new ConflictException(
-          `${target.account.handle} on ${this.registry.get(target.account.platform).displayName} is already ${target.status}. Only drafts and failed posts can be scheduled.`,
-        );
-      }
-      if (!target.scheduledAt) {
-        throw new BadRequestException(
-          `Choose a time for ${target.account.handle} on ${this.registry.get(target.account.platform).displayName} before you schedule it.`,
-        );
+      try {
+        await this.checkSchedulable(workspaceId, post, target);
+        approved.push(target);
+      } catch (error) {
+        if (!(error instanceof HttpException)) throw error;
+        rejected.push({ target, problem: errorMessage(error) });
       }
     }
-    this.assertTextFits(post, chosen);
-    this.assertReady(post, chosen);
-    await this.assertSpacing(workspaceId, chosen);
+    if (approved.length === 0) {
+      const conflict = rejected.every(
+        ({ target }) => !EDITABLE_STATUSES.includes(target.status),
+      );
+      const problems = rejected.map((r) => r.problem);
+      throw conflict
+        ? new ConflictException(problems.join(' '))
+        : new BadRequestException(problems);
+    }
 
-    for (const target of chosen) {
+    for (const target of approved) {
       target.status = TargetStatus.Scheduled;
       target.attempts = 0;
       target.lastError = null;
     }
-    await this.targets.save(chosen);
+    for (const { target, problem } of rejected) {
+      if (EDITABLE_STATUSES.includes(target.status)) target.lastError = problem;
+    }
+    await this.targets.save([
+      ...approved,
+      ...rejected
+        .map((r) => r.target)
+        .filter((t) => EDITABLE_STATUSES.includes(t.status)),
+    ]);
+    await this.jobs.targetsScheduled(approved);
     return this.findOne(workspaceId, postId);
+  }
+
+  private async checkSchedulable(
+    workspaceId: string,
+    post: Post,
+    target: PostTarget,
+  ): Promise<void> {
+    const where = `${target.account.handle} on ${this.registry.get(target.account.platform).displayName}`;
+    if (
+      target.status !== TargetStatus.Draft &&
+      target.status !== TargetStatus.Failed
+    ) {
+      throw new ConflictException(
+        `${where} is already ${target.status}. Only drafts and failed posts can be scheduled.`,
+      );
+    }
+    if (!target.scheduledAt) {
+      throw new BadRequestException(
+        `Choose a time for ${where} before you schedule it.`,
+      );
+    }
+    if (target.scheduledAt.getTime() <= Date.now()) {
+      throw new BadRequestException(
+        `The time for ${where} has passed. Choose a new time, or publish it now.`,
+      );
+    }
+    this.assertReady(post, [target]);
+    await this.assertSpacing(workspaceId, [target]);
   }
 
   /** Moves scheduled targets back to draft. */

@@ -27,6 +27,7 @@ export class PublishingScheduler {
   publishDue(): Promise<void> {
     return this.once('publish', async () => {
       await this.publishing.failStuck();
+      await this.publishing.markMissed();
       const outcomes = await this.publishing.publishDue();
       if (outcomes.length > 0) {
         this.logger.log(`Processed ${outcomes.length} scheduled target(s)`);

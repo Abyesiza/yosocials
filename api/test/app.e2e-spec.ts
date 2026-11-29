@@ -1,4 +1,7 @@
-import { PublishingService } from '../src/modules/publishing/publishing.service.js';
+import {
+  MISSED_MESSAGE,
+  PublishingService,
+} from '../src/modules/publishing/publishing.service.js';
 import {
   CID,
   createRecordBody,
@@ -44,6 +47,8 @@ const api = {
     http.patch(`/api/workspaces/${owner.workspaceId}${path}`).set(owner.auth),
   delete: (path: string) =>
     http.delete(`/api/workspaces/${owner.workspaceId}${path}`).set(owner.auth),
+  put: (path: string) =>
+    http.put(`/api/workspaces/${owner.workspaceId}${path}`).set(owner.auth),
 };
 
 /**
@@ -51,14 +56,12 @@ const api = {
  * due, as if its time had come.
  */
 async function scheduleDue(body: string) {
-  const post = await api
-    .post('/posts')
-    .send({
-      body,
-      scheduledAt: new Date(Date.now() + 2 * 3_600_000).toISOString(),
-      targets: [{ accountId: mastodonId }],
-    })
-    .expect(201);
+  const post = await api.post('/posts').send({
+    body,
+    scheduledAt: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+    targets: [{ accountId: mastodonId }],
+  });
+  if (post.status !== 201) throw new Error(JSON.stringify(post.body));
   await t.dataSource.query(
     `UPDATE post_targets SET "scheduledAt" = now() - interval '1 second' WHERE "postId" = $1`,
     [post.body.id],
@@ -807,5 +810,287 @@ describe('Aby Socials API', () => {
         startDate: new Date().toISOString(),
       })
       .expect(502);
+  });
+  /** Starts from an empty calendar, clear of earlier tests' daily caps. */
+  const clearPosts = () =>
+    t.dataSource.query(`DELETE FROM posts WHERE "workspaceId" = $1`, [
+      owner.workspaceId,
+    ]);
+
+  /** A draft for Mastodon and Bluesky, `hours` from now. */
+  async function twoAccountDraft(body: string, hours = 30) {
+    const res = await api
+      .post('/posts')
+      .send({
+        body,
+        targets: [{ accountId: mastodonId }, { accountId: blueskyId }],
+      })
+      .expect(201);
+    const at = new Date(Date.now() + hours * 3_600_000).toISOString();
+    for (const target of res.body.targets as { id: string }[]) {
+      await api
+        .patch(`/posts/${res.body.id}/targets/${target.id}`)
+        .send({ scheduledAt: at })
+        .expect(200);
+    }
+    const byPlatform = (platform: string) =>
+      (
+        res.body.targets as { id: string; account: { platform: string } }[]
+      ).find((x) => x.account.platform === platform)!.id;
+    return {
+      id: res.body.id as string,
+      mastodon: byPlatform('mastodon'),
+      bluesky: byPlatform('bluesky'),
+    };
+  }
+
+  /** Makes a target's own text too long for Bluesky, as an old draft might be. */
+  const tooLong = (targetId: string) =>
+    t.dataSource.query(`UPDATE post_targets SET text = $2 WHERE id = $1`, [
+      targetId,
+      'b'.repeat(400),
+    ]);
+
+  it('publishes the accounts that are ready when another isn’t', async () => {
+    await clearPosts();
+    const post = await twoAccountDraft('Ready on one account');
+    await tooLong(post.bluesky);
+    const res = await api.post(`/posts/${post.id}/publish`).expect(200);
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        { targetId: post.mastodon, status: 'published' },
+        {
+          targetId: post.bluesky,
+          status: 'draft',
+          error: expect.stringContaining('Bluesky allows 300 characters'),
+        },
+      ]),
+    );
+    const after = await api.get(`/posts/${post.id}`).expect(200);
+    expect(after.body.status).toBe('partially_published');
+  });
+
+  it('schedules the accounts that pass and keeps the rest as drafts, with the reason', async () => {
+    await clearPosts();
+    const post = await twoAccountDraft('Schedule what you can', 40);
+    await tooLong(post.bluesky);
+    const res = await api
+      .post(`/posts/${post.id}/schedule`)
+      .send({})
+      .expect(200);
+    const target = (id: string) =>
+      res.body.targets.find((x: { id: string }) => x.id === id);
+    expect(target(post.mastodon)).toMatchObject({
+      status: 'scheduled',
+      lastError: null,
+    });
+    expect(target(post.bluesky)).toMatchObject({
+      status: 'draft',
+      lastError: expect.stringContaining('Bluesky allows 300 characters'),
+    });
+
+    // Nothing passes: the request fails and says why.
+    const only = await api
+      .post(`/posts/${post.id}/schedule`)
+      .send({ targetIds: [post.bluesky] })
+      .expect(400);
+    expect(only.body.message[0]).toContain('Bluesky allows 300 characters');
+    await api.delete(`/posts/${post.id}`).expect(204);
+  });
+
+  it('deletes one account’s version of a draft, and the post with its last one', async () => {
+    await clearPosts();
+    const post = await twoAccountDraft('Delete me piece by piece');
+    const first = await api
+      .delete(`/posts/${post.id}/targets/${post.bluesky}`)
+      .expect(200);
+    expect(first.body.postDeleted).toBe(false);
+    expect(first.body.post.targets.map((x: { id: string }) => x.id)).toEqual([
+      post.mastodon,
+    ]);
+    const last = await api
+      .delete(`/posts/${post.id}/targets/${post.mastodon}`)
+      .expect(200);
+    expect(last.body).toEqual({ postDeleted: true, post: null });
+    await api.get(`/posts/${post.id}`).expect(404);
+
+    // Published versions stay: they're live on the platform.
+    const live = await scheduleDue('Already out');
+    await publishDue();
+    const refused = await api
+      .delete(`/posts/${live.body.id}/targets/${live.body.targets[0].id}`)
+      .expect(409);
+    expect(refused.body.message).toContain('already published');
+  });
+
+  it('holds back posts that missed their time; a new time schedules them again', async () => {
+    await clearPosts();
+    const post = await scheduleDue('Missed while we were away');
+    const targetId: string = post.body.targets[0].id;
+    await t.dataSource.query(
+      `UPDATE post_targets SET "scheduledAt" = now() - interval '2 hours' WHERE id = $1`,
+      [targetId],
+    );
+    const publishing = t.app.get(PublishingService);
+    expect(await publishDue()).toEqual([]);
+    expect(await publishing.publishScheduled(targetId)).toBeNull();
+    expect(await publishing.markMissed()).toBe(1);
+
+    const missed = await api.get(`/posts/${post.body.id}`).expect(200);
+    expect(missed.body.targets[0]).toMatchObject({
+      status: 'failed',
+      lastError: MISSED_MESSAGE,
+    });
+
+    const at = new Date(Date.now() + 5 * 3_600_000).toISOString();
+    const moved = await api
+      .patch(`/posts/${post.body.id}/targets/${targetId}`)
+      .send({ scheduledAt: at })
+      .expect(200);
+    expect(moved.body.targets[0]).toMatchObject({
+      status: 'scheduled',
+      lastError: null,
+    });
+    await api.delete(`/posts/${post.body.id}`).expect(204);
+  });
+
+  it('publishes one target at its time, and leaves it alone once moved', async () => {
+    await clearPosts();
+    const post = await scheduleDue('Right on time');
+    const targetId: string = post.body.targets[0].id;
+    const publishing = t.app.get(PublishingService);
+    // Moved two hours later: the run that woke for the old time does nothing.
+    await t.dataSource.query(
+      `UPDATE post_targets SET "scheduledAt" = now() + interval '2 hours' WHERE id = $1`,
+      [targetId],
+    );
+    expect(await publishing.publishScheduled(targetId)).toBeNull();
+    await t.dataSource.query(
+      `UPDATE post_targets SET "scheduledAt" = now() WHERE id = $1`,
+      [targetId],
+    );
+    expect(await publishing.publishScheduled(targetId)).toEqual({
+      targetId,
+      status: 'published',
+    });
+    expect(await publishing.publishScheduled(targetId)).toBeNull();
+  });
+
+  it('shows the planner what’s already on the calendar', async () => {
+    await clearPosts();
+    const existing = await twoAccountDraft(
+      'Our existing teaser about the winter sale',
+      26,
+    );
+    t.model.generateJson.mockResolvedValueOnce({ posts: [] });
+    await api
+      .post('/agent/plan')
+      .send({
+        brief: 'Plan the rest of the winter sale.',
+        accountIds: [mastodonId],
+        startDate: new Date().toISOString(),
+        days: 3,
+      })
+      .expect(200);
+    const { prompt } = t.model.generateJson.mock.lastCall![0] as {
+      prompt: string;
+    };
+    expect(prompt).toContain('Already on the calendar');
+    expect(prompt).toMatch(
+      /Mastodon \(@?yo[^)]*\) · draft · "Our existing teaser about the winter sale"/,
+    );
+    // Bluesky isn't in this plan, but its posts still show.
+    expect(prompt).toMatch(
+      /Bluesky \(yo\.bsky\.social\) \[not in this plan\] · draft/,
+    );
+    await api.delete(`/posts/${existing.id}`).expect(204);
+  });
+
+  it('plans five weeks a week at a time', async () => {
+    t.model.generateJson.mockReset();
+    t.model.generateJson.mockResolvedValue({ posts: [] });
+    await api
+      .post('/agent/plan')
+      .send({
+        brief: 'A month of tips about saving money.',
+        accountIds: [mastodonId],
+        // Kampala midnight today, as the web app sends it.
+        startDate: `${new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10)}T00:00:00+03:00`,
+        days: 35,
+        useTrends: false,
+      })
+      .expect(200);
+    const ranges = t.model.generateJson.mock.calls.map(([req]) =>
+      /Dates: (\S+) to (\S+),/
+        .exec((req as { prompt: string }).prompt)!
+        .slice(1),
+    );
+    expect(ranges).toHaveLength(5);
+    for (let i = 1; i < ranges.length; i++) {
+      expect(ranges[i][0] > ranges[i - 1][1]).toBe(true);
+    }
+    t.model.generateJson.mockReset();
+  });
+
+  it('keeps the calendar planned weeks ahead with autopilot, filling only empty weeks', async () => {
+    await clearPosts();
+    t.model.generateJson.mockReset();
+    const before = await api.get('/agent/autopilot').expect(200);
+    expect(before.body).toMatchObject({ configured: false, enabled: false });
+
+    await api.post('/agent/autopilot/run').expect(400);
+    const saved = await api
+      .put('/agent/autopilot')
+      .send({
+        enabled: true,
+        brief: 'Weekly money tips for young professionals.',
+        accountIds: [mastodonId],
+        postsPerWeekPerAccount: 1,
+        weeksAhead: 3,
+        useTrends: false,
+      })
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      configured: true,
+      enabled: true,
+      background: false,
+      running: false,
+    });
+
+    t.model.generateJson.mockImplementation(
+      ({ prompt }: { prompt: string }) => {
+        const [, , last] = /Dates: (\S+) to (\S+),/.exec(prompt)!;
+        return Promise.resolve({
+          posts: [
+            {
+              title: `Tip for ${last}`,
+              idea: 'A money tip',
+              targets: [
+                { accountId: mastodonId, text: `Tip for ${last}`, date: last },
+              ],
+            },
+          ],
+        });
+      },
+    );
+    const run = await api.post('/agent/autopilot/run').expect(200);
+    expect(run.body).toMatchObject({
+      running: false,
+      lastRunPosts: 3,
+      lastError: null,
+    });
+    expect(t.model.generateJson).toHaveBeenCalledTimes(3);
+    const drafts = await api.get('/posts?source=agent').expect(200);
+    expect(drafts.body.items).toHaveLength(3);
+    expect(
+      drafts.body.items.every((p: { status: string }) => p.status === 'draft'),
+    ).toBe(true);
+
+    // Every week has its post now, so the next run leaves them alone.
+    t.model.generateJson.mockClear();
+    const again = await api.post('/agent/autopilot/run').expect(200);
+    expect(again.body.lastRunPosts).toBe(0);
+    expect(t.model.generateJson).not.toHaveBeenCalled();
+    t.model.generateJson.mockReset();
   });
 });

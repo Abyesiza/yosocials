@@ -17,6 +17,8 @@ import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { FeedModule } from './modules/feed/feed.module.js';
 import { IntegrationsModule } from './modules/integrations/integrations.module.js';
+import { JobQueueModule } from './modules/jobs/job-queue.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 import { PostsModule } from './modules/posts/posts.module.js';
 import { PublishingModule } from './modules/publishing/publishing.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
@@ -52,6 +54,7 @@ const AUDIENCE = 'yo-socials';
     ...(isServerless() ? [] : [ScheduleModule.forRoot()]),
     DatabaseModule,
     CryptoModule,
+    JobQueueModule,
     StorageModule,
     UsersModule,
     AuthModule,
@@ -65,6 +68,7 @@ const AUDIENCE = 'yo-socials';
     FeedModule,
     AgentModule,
     TrendsModule,
+    JobsModule,
   ],
   controllers: [HealthController],
 })

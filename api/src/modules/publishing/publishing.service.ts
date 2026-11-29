@@ -1,10 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  errorMessage,
+  errorMessages,
+} from '../../common/http/error-message.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PlatformApiError } from '../../common/http/http-client.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { AccountStatus } from '../accounts/enums/account-status.enum.js';
 import { IntegrationsRegistry } from '../integrations/integrations.registry.js';
+import { JobQueue } from '../jobs/job-queue.service.js';
 import { PostTarget } from '../posts/entities/post-target.entity.js';
 import { TargetStatus } from '../posts/enums/post-status.enum.js';
 import { EDITABLE_STATUSES, PostsService } from '../posts/posts.service.js';
@@ -17,6 +22,14 @@ const BATCH_SIZE = 20;
 const STUCK_AFTER_MINUTES = 10;
 /** How long to keep checking a platform's asynchronous publish (TikTok inbox drafts). */
 const PROCESSING_WINDOW_DAYS = 7;
+/**
+ * A scheduled post this late is held back instead of going out at a random
+ * later time (e.g. after an outage): it's marked missed for a person to
+ * publish now or move.
+ */
+export const MISSED_AFTER_MINUTES = 60;
+export const MISSED_MESSAGE =
+  'This post didn’t go out at its scheduled time, so we held it back rather than post it late. Publish it now or choose a new time.';
 
 export interface PublishOutcome {
   targetId: string;
@@ -41,32 +54,93 @@ export class PublishingService {
     private readonly posts: PostsService,
     private readonly registry: IntegrationsRegistry,
     private readonly scheduling: SchedulingService,
+    private readonly jobs: JobQueue,
   ) {}
 
-  /** Called by the scheduler: publishes every target whose time has come. */
+  /**
+   * The catch-up sweep: publishes every target whose time has come within
+   * the last hour (anything Inngest's on-time run didn't get to).
+   */
   async publishDue(): Promise<PublishOutcome[]> {
     const ids = await this.claim(
-      `"status" = 'scheduled' AND "scheduledAt" <= now()`,
+      `"status" = 'scheduled' AND "scheduledAt" <= now()
+       AND "scheduledAt" > now() - make_interval(mins => ${MISSED_AFTER_MINUTES})`,
     );
     return this.publishClaimed(ids);
   }
 
-  /** Publishes a post's unpublished targets immediately. */
+  /**
+   * Publishes one target at its time (the Inngest run that slept until it).
+   * Does nothing when it was moved, unscheduled, deleted or already sent.
+   */
+  async publishScheduled(targetId: string): Promise<PublishOutcome | null> {
+    const ids = await this.claim(
+      `"id" = $1 AND "status" = 'scheduled'
+       AND "scheduledAt" <= now() + interval '1 minute'
+       AND "scheduledAt" > now() - make_interval(mins => ${MISSED_AFTER_MINUTES})`,
+      [targetId],
+    );
+    const [outcome] = await this.publishClaimed(ids);
+    return outcome ?? null;
+  }
+
+  /**
+   * Holds back scheduled targets more than an hour past their time, so a
+   * person decides whether a late post still makes sense.
+   */
+  async markMissed(): Promise<number> {
+    const result = await this.targets
+      .createQueryBuilder()
+      .update()
+      .set({ status: TargetStatus.Failed, lastError: MISSED_MESSAGE })
+      .where('status = :status', { status: TargetStatus.Scheduled })
+      .andWhere(`"scheduledAt" <= now() - make_interval(mins => :mins)`, {
+        mins: MISSED_AFTER_MINUTES,
+      })
+      .execute();
+    return result.affected ?? 0;
+  }
+
+  /**
+   * Publishes a post's unpublished targets immediately. Each account is
+   * independent: one that isn't ready (or fails) doesn't stop the others.
+   */
   async publishNow(
     workspaceId: string,
     postId: string,
   ): Promise<PublishOutcome[]> {
     // Scoped lookup: a post from another workspace is "not found".
     const post = await this.posts.findOne(workspaceId, postId);
-    this.posts.assertReady(
-      post,
-      post.targets.filter((t) => EDITABLE_STATUSES.includes(t.status)),
+    const pending = post.targets.filter((t) =>
+      EDITABLE_STATUSES.includes(t.status),
     );
+    const ready: string[] = [];
+    const notReady: PublishOutcome[] = [];
+    const problems: string[] = [];
+    for (const target of pending) {
+      try {
+        this.posts.assertReady(post, [target]);
+        ready.push(target.id);
+      } catch (error) {
+        const messages = errorMessages(error);
+        problems.push(...messages);
+        const message = messages.join(' ');
+        await this.targets.update(target.id, { lastError: message });
+        notReady.push({
+          targetId: target.id,
+          status: target.status,
+          error: message,
+        });
+      }
+    }
+    if (ready.length === 0 && problems.length > 0) {
+      throw new BadRequestException(problems);
+    }
     const ids = await this.claim(
-      `"postId" = $1 AND "status" IN ('draft', 'scheduled', 'failed')`,
-      [postId],
+      `"postId" = $1 AND "id" = ANY($2::uuid[]) AND "status" IN ('draft', 'scheduled', 'failed')`,
+      [postId, ready],
     );
-    return this.publishClaimed(ids);
+    return [...(await this.publishClaimed(ids)), ...notReady];
   }
 
   /**
@@ -205,9 +279,25 @@ export class PublishingService {
     return rows.map((r) => r.id);
   }
 
+  /** Each target on its own: an error on one never leaves the rest claimed. */
   private async publishClaimed(ids: string[]): Promise<PublishOutcome[]> {
     const outcomes: PublishOutcome[] = [];
-    for (const id of ids) outcomes.push(await this.publishOne(id));
+    for (const id of ids) {
+      try {
+        outcomes.push(await this.publishOne(id));
+      } catch (error) {
+        const message = errorMessage(error);
+        this.logger.error(`Publishing ${id} broke: ${message}`);
+        await this.targets
+          .update(id, { status: TargetStatus.Failed, lastError: message })
+          .catch(() => undefined);
+        outcomes.push({
+          targetId: id,
+          status: TargetStatus.Failed,
+          error: message,
+        });
+      }
+    }
     return outcomes;
   }
 
@@ -281,6 +371,7 @@ export class PublishingService {
       scheduleReason: slot.reason,
       lastError: note,
     });
+    await this.jobs.targetsScheduled([{ id: target.id, scheduledAt: slot.at }]);
     return { targetId: target.id, status: TargetStatus.Scheduled, error: note };
   }
 
@@ -296,11 +387,15 @@ export class PublishingService {
   ): Promise<PublishOutcome> {
     if (retryable && target.attempts < MAX_ATTEMPTS) {
       const backoffMs = 2 ** target.attempts * 60_000;
+      const scheduledAt = new Date(
+        Date.now() + Math.max(backoffMs, retryAfterMs),
+      );
       await this.targets.update(target.id, {
         status: TargetStatus.Scheduled,
-        scheduledAt: new Date(Date.now() + Math.max(backoffMs, retryAfterMs)),
+        scheduledAt,
         lastError: message,
       });
+      await this.jobs.targetsScheduled([{ id: target.id, scheduledAt }]);
       return {
         targetId: target.id,
         status: TargetStatus.Scheduled,

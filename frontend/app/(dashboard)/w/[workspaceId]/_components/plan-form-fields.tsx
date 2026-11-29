@@ -17,9 +17,11 @@ export interface PlanToggles {
 
 type PlanForm = UseFormReturn<z.input<typeof planSchema>, unknown, z.output<typeof planSchema>>;
 
+const LENGTHS = [[3, "3 days"], [7, "1 week"], [14, "2 weeks"], [21, "3 weeks"], [28, "4 weeks"], [35, "5 weeks"]] as const;
+
 const TIKTOK_SOUNDS = "https://ads.tiktok.com/business/creativecenter/inspiration/popular/music/pc/en";
 
-function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (on: boolean) => void; label: string; hint: ReactNode }) {
+export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (on: boolean) => void; label: string; hint: ReactNode }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3">
       <input
@@ -78,7 +80,7 @@ export function PlanFormFields({
           <Input type="date" min={todayIn(audience.timeZone)} aria-invalid={Boolean(errors.startDate)} {...form.register("startDate")} />
         </Field>
         <Field label="Length">
-          <Select {...form.register("days")}>{[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} days</option>)}</Select>
+          <Select {...form.register("days")}>{LENGTHS.map(([d, label]) => <option key={d} value={d}>{label}</option>)}</Select>
         </Field>
         <Field label="Posts per week, per account">
           <Select {...form.register("postsPerWeekPerAccount")}>{[1, 2, 3, 4, 5, 7, 10, 14, 21].map((n) => <option key={n} value={n}>{n}</option>)}</Select>

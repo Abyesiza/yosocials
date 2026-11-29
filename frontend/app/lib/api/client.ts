@@ -35,7 +35,7 @@ function fallbackMessage(status: number): string {
 
 export async function api<T>(
   path: string,
-  init: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {},
+  init: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
 ): Promise<T> {
   const res = await fetch(`/bff${path}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),

@@ -11,7 +11,15 @@ npm run start:dev           # http://localhost:4000/api, docs at /api/docs
 ```
 
 Locally, migrations run automatically on start (`DATABASE_RUN_MIGRATIONS=true`).
-On Vercel, automatic migrations and the publish/metrics cron jobs are always
+Background jobs run on [Inngest](https://www.inngest.com) when `INNGEST_SIGNING_KEY`
+and `INNGEST_EVENT_KEY` are set; the API serves them at `/api/inngest` (sync that URL
+in the Inngest dashboard after deploying). Scheduling a post sends an event whose run
+sleeps until the post's time and publishes it. A sweep every 5 minutes publishes
+anything due that an event missed, and holds back posts more than an hour late
+(marked failed, "missed its time") so a person can publish them now or pick a new
+time. Metrics are read every 30 minutes, and autopilot runs daily at 05:00 UTC.
+
+On Vercel, automatic migrations and the in-process cron jobs are always
 off, whatever `DATABASE_RUN_MIGRATIONS` and `SCHEDULER_ENABLED` say: cold
 starts would race each other migrating, and cron never fires while a function
 sleeps. Apply production migrations once per release from the API project root

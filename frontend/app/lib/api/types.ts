@@ -336,6 +336,30 @@ export interface PlanResult {
   grounding: GroundingInfo | null;
 }
 
+/** What's left after deleting one account's version of a post. */
+export interface RemoveTargetResult {
+  /** True when that was the last version, so the post went too. */
+  postDeleted: boolean;
+  post: Post | null;
+}
+
+/** AI keeps the calendar planned weeks ahead, as drafts. */
+export interface Autopilot {
+  configured: boolean;
+  enabled: boolean;
+  brief: string;
+  accountIds: string[];
+  postsPerWeekPerAccount: number;
+  weeksAhead: number;
+  useTrends: boolean;
+  running: boolean;
+  lastRunAt: string | null;
+  lastRunPosts: number | null;
+  lastError: string | null;
+  /** Runs happen in the background; otherwise "Run now" waits for the run. */
+  background: boolean;
+}
+
 export interface AgentCapabilities {
   model: string;
   /** True when planning can search the web first. */

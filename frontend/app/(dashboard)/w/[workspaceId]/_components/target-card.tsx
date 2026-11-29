@@ -28,6 +28,8 @@ export function TargetCard({
   postMedia,
   zone,
   onReschedule,
+  onRemove,
+  removing,
 }: {
   target: PostTarget;
   editable: boolean;
@@ -39,6 +41,9 @@ export function TargetCard({
   zone: string;
   /** Moves the time; throws the API's message (like a daily limit) for the panel to show. */
   onReschedule?: (scheduledAt: string) => Promise<void>;
+  /** Deletes this account's version only. */
+  onRemove?: () => void;
+  removing?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(target.text);
@@ -94,8 +99,17 @@ export function TargetCard({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {editable && !editing && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit post</Button>}
-        {editable && !editing && onReschedule && (target.status === "draft" || target.status === "scheduled") && (
-          <ChangeTime accountId={account.id} zone={zone} current={target.scheduledAt} onPick={onReschedule} />
+        {editable && !editing && onReschedule && (
+          <ChangeTime
+            accountId={account.id}
+            zone={zone}
+            current={target.status === "failed" ? null : target.scheduledAt}
+            onPick={onReschedule}
+            label={target.status === "failed" ? "Choose a new time" : "Change time"}
+          />
+        )}
+        {editable && !editing && onRemove && (
+          <Button size="sm" variant="destructive-ghost" loading={removing} onClick={onRemove}>Delete this version</Button>
         )}
         {target.externalUrl && (
           <a href={target.externalUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground sm:min-h-0">

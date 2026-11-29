@@ -21,7 +21,9 @@ export interface TestApp {
  * running every migration, with a fake language model. All env is set
  * explicitly so a developer's api/.env never leaks into tests.
  */
-export async function startTestApp(): Promise<TestApp> {
+export async function startTestApp(
+  env: Record<string, string> = {},
+): Promise<TestApp> {
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const db = await PGlite.create();
   const server = new PGLiteSocketServer({
@@ -43,6 +45,10 @@ export async function startTestApp(): Promise<TestApp> {
     GEMINI_API_KEY: '',
     GEMINI_SEARCH_GROUNDING: 'false',
     SCHEDULER_ENABLED: 'false',
+    // No Inngest: events aren't sent and /api/inngest isn't mounted.
+    INNGEST_SIGNING_KEY: '',
+    INNGEST_EVENT_KEY: '',
+    INNGEST_DEV: '',
     TIKTOK_CLIENT_KEY: 'test-client-key',
     TIKTOK_CLIENT_SECRET: 'test-client-secret',
     TIKTOK_REDIRECT_URI: 'https://abysocials.test/integrations/tiktok/callback',
@@ -58,6 +64,7 @@ export async function startTestApp(): Promise<TestApp> {
     UPLOADTHING_TOKEN:
       'eyJhcGlLZXkiOiAic2tfdGVzdF9mYWtlIiwgImFwcElkIjogInRlc3RhcHAiLCAicmVnaW9ucyI6IFsic2VhMSJdfQ==',
     MEDIA_PUBLIC_BASE_URL: 'https://abysocials.test/media',
+    ...env,
   });
 
   // Imported after env is set: ConfigModule validates env at import time.

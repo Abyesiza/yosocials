@@ -179,3 +179,13 @@ export class PostResponseDto {
     };
   }
 }
+
+export class RemoveTargetResponseDto {
+  @ApiProperty({
+    description: 'True when that was the last version, so the post went too',
+  })
+  postDeleted: boolean;
+
+  @ApiPropertyOptional({ type: PostResponseDto, nullable: true })
+  post: PostResponseDto | null;
+}

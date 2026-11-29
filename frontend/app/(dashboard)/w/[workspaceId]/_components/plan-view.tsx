@@ -14,6 +14,7 @@ import { FormError, submitWithErrors } from "@/app/lib/forms";
 import { planSchema } from "@/app/lib/validation/schemas";
 import type { Audience } from "./audience-fields";
 import { AudienceNudge } from "./audience-nudge";
+import { AutopilotCard } from "./autopilot-card";
 import { todayIn } from "./calendar-utils";
 import { PlanFormFields, type PlanToggles } from "./plan-form-fields";
 import { PlanResults } from "./plan-results";
@@ -108,6 +109,7 @@ function Planner() {
               </Button>
             </form>
           </Card>
+          <AutopilotCard accounts={accounts} />
           <TrendsPanel country={audience.country} onAdd={addToBrief} />
         </div>
         <section aria-label="Your plan">

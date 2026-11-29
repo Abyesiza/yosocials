@@ -5,13 +5,14 @@ import { useMemo } from "react";
 import { Avatar, Card, CardHeader, cn, focusRing, PlatformIcon } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { useApi } from "@/app/lib/api/client";
-import type { FeedItem, Overview } from "@/app/lib/api/types";
+import type { FeedItem, Overview, Paginated, Post } from "@/app/lib/api/types";
 import { compact, dateTime } from "@/app/lib/format";
 import { useWorkspace } from "./workspace-context";
 
 export function FeedRail() {
   return (
     <aside className="space-y-6 2xl:sticky 2xl:top-24 2xl:self-start">
+      <NeedsAttention />
       <ThisWeek />
       <UpNext />
     </aside>
@@ -40,6 +41,35 @@ function ThisWeek() {
           </div>
         ))}
       </dl>
+    </Card>
+  );
+}
+
+/** Posts that failed or missed their time, so someone can publish them now or move them. Hidden when there are none. */
+function NeedsAttention() {
+  const { base, href } = useWorkspace();
+  const { data } = useApi<Paginated<Post>>(`${base}/posts?status=failed&limit=5`);
+  const rows = (data?.items ?? []).flatMap((post) => post.targets.filter((t) => t.status === "failed").map((target) => ({ post, target })));
+  if (rows.length === 0) return null;
+  return (
+    <Card className="border-destructive/40">
+      <CardHeader title="Needs attention" action={<span className="text-xs text-muted-foreground">{data!.total} {data!.total === 1 ? "post" : "posts"}</span>} />
+      <ul className="divide-y divide-border">
+        {rows.slice(0, 5).map(({ post, target }) => (
+          <li key={target.id}>
+            <Link href={href(`/posts/${post.id}`)} className={cn("flex gap-3 px-5 py-3 hover:bg-muted", focusRing)}>
+              <Avatar name={target.account.displayName} src={target.account.avatarUrl} size={32} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <PlatformIcon platform={target.account.platform} size={12} /> {target.scheduledAt ? `Was due ${dateTime(target.scheduledAt)}` : "Not sent"}
+                </span>
+                <span className="line-clamp-1 text-sm text-foreground">{target.text}</span>
+                {target.lastError && <span className="line-clamp-2 text-xs text-destructive">{target.lastError}</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
