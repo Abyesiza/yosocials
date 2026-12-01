@@ -20,7 +20,6 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
         <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-10 lg:p-14">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
             Built for African business
           </p>
           <h2 className="max-w-lg text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
