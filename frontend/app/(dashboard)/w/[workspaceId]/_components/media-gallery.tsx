@@ -45,6 +45,7 @@ const STYLE: Record<Platform, { layout: Layout; frame: string }> = {
   discord: { layout: "grid", frame: "max-w-md rounded-md" },
   linkedin: { layout: "mosaic", frame: "rounded-md" },
   telegram: { layout: "mosaic", frame: "rounded-xl" },
+  instagram: { layout: "mosaic", frame: "mx-auto w-full max-w-md rounded-md" },
   // w-full: in a flex column (the feed card), mx-auto alone shrinks the frame to nothing.
   tiktok: { layout: "vertical", frame: "mx-auto w-full max-w-72 rounded-lg" },
 };

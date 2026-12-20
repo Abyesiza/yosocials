@@ -12,4 +12,6 @@ export const TREND_GUIDANCE: Partial<Record<Platform, string>> = {
     'Bluesky’s trending topics are platform-wide and mostly news, so use one only when it clearly fits the brief. Hashtags matter less on Bluesky; 1 or 2 at most.',
   [Platform.LinkedIn]:
     'Tie a trend in only when it matters to the audience’s work or industry, with a useful point of view rather than a hot take. Use 3 hashtags at most.',
+  [Platform.Instagram]:
+    'Instagram’s trending audio and Explore topics aren’t available to apps, so suggest formats, hooks and hashtags, and tell the person to add trending audio to a Reel in the Instagram app. Use 3 to 5 specific hashtags rather than 30 broad ones.',
 };

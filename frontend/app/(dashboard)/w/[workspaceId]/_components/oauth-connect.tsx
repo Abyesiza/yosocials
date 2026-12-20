@@ -9,6 +9,8 @@ interface OAuthSpec {
   intro: string;
   permissions: string[];
   notes: string[];
+  /** Whose sign-in page opens, when it isn't the platform's own (Instagram uses Facebook Login). */
+  signInWith?: string;
 }
 
 const SPECS: Partial<Record<Platform, OAuthSpec>> = {
@@ -49,6 +51,21 @@ const SPECS: Partial<Record<Platform, OAuthSpec>> = {
       "You can remove access at any time in LinkedIn: Settings → Data privacy → Permitted services.",
     ],
   },
+  instagram: {
+    intro:
+      "Sign in with Facebook and choose the Facebook Page linked to your Instagram professional account. Aby Socials never sees your Facebook or Instagram password.",
+    permissions: [
+      "Read your Instagram username, name and profile picture, so you can tell which account is connected.",
+      "Publish photos, carousels and Reels you write or approve in Aby Socials to that Instagram account. Nothing is posted without you.",
+      "Read views, reach, likes, comments, shares and saves of posts made through Aby Socials.",
+    ],
+    notes: [
+      "Instagram must be a Business or Creator account linked to a Facebook Page. Personal accounts can’t be connected.",
+      "Aby Socials doesn’t read your messages, comment, like, follow or post stories for you.",
+      "You can remove access at any time in Facebook: Settings and privacy → Settings → Business integrations.",
+    ],
+    signInWith: "Facebook",
+  },
 };
 
 /** Connects a platform through its own sign-in page (OAuth) instead of pasted credentials. */
@@ -77,7 +94,7 @@ export function OAuthConnect({ platform, available }: { platform: Platform; avai
       {available ? (
         // A full navigation: the server route redirects to the platform.
         <a href={`/integrations/${platform}/start?workspace=${workspaceId}`} className={buttonClasses("primary", "md")}>
-          Continue with {label} <LuExternalLink className="h-4 w-4" aria-hidden />
+          Continue with {spec?.signInWith ?? label} <LuExternalLink className="h-4 w-4" aria-hidden />
         </a>
       ) : (
         <p className="text-sm text-muted-foreground">{label} isn’t available here yet. Ask whoever runs Aby Socials to set up the {label} connection.</p>

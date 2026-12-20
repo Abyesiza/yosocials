@@ -15,6 +15,8 @@ import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInApi } from './providers/linkedin/linkedin-api.js';
 import { LinkedInMediaUploader } from './providers/linkedin/linkedin-media.js';
 import { LinkedInProvider } from './providers/linkedin/linkedin.provider.js';
+import { InstagramApi } from './providers/instagram/instagram-api.js';
+import { InstagramProvider } from './providers/instagram/instagram.provider.js';
 import { XApi } from './providers/x/x-api.js';
 import { XMediaUploader } from './providers/x/x-media.js';
 import { XProvider } from './providers/x/x.provider.js';
@@ -38,6 +40,8 @@ import { XProvider } from './providers/x/x.provider.js';
     LinkedInApi,
     LinkedInMediaUploader,
     LinkedInProvider,
+    InstagramApi,
+    InstagramProvider,
     IntegrationsRegistry,
   ],
   exports: [IntegrationsRegistry],

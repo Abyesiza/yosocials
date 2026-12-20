@@ -13,4 +13,5 @@ export enum Platform {
   TikTok = 'tiktok',
   X = 'x',
   LinkedIn = 'linkedin',
+  Instagram = 'instagram',
 }

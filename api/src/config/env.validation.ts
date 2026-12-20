@@ -177,6 +177,50 @@ export class EnvironmentVariables {
   @Matches(/^\d{6}$/)
   LINKEDIN_API_VERSION = '202611';
 
+  /**
+   * Meta app (developers.facebook.com → your app → App settings → Basic), used
+   * for Instagram through Facebook Login for Business. Instagram stays
+   * unavailable until all three are set.
+   */
+  @IsOptional()
+  @IsString()
+  META_APP_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  META_APP_SECRET?: string;
+
+  /** Must match a Valid OAuth Redirect URI under Facebook Login for Business → Settings exactly. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true })
+  INSTAGRAM_REDIRECT_URI?: string;
+
+  /**
+   * Comma-separated permissions asked for at sign-in. Ignored when
+   * INSTAGRAM_CONFIG_ID is set: the configuration's permissions apply.
+   */
+  @Matches(/^[a-z_]+(,[a-z_]+)*$/, {
+    message:
+      'INSTAGRAM_SCOPES must be comma-separated, e.g. "instagram_basic,instagram_content_publish"',
+  })
+  INSTAGRAM_SCOPES =
+    'instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement';
+
+  /**
+   * Optional Facebook Login for Business configuration id (Facebook Login for
+   * Business → Configurations), sent as config_id instead of scope. Empty: use INSTAGRAM_SCOPES.
+   */
+  @IsOptional()
+  @Matches(/^\d*$/, {
+    message:
+      'INSTAGRAM_CONFIG_ID must be the numeric configuration id from Facebook Login for Business → Configurations, or empty',
+  })
+  INSTAGRAM_CONFIG_ID?: string;
+
+  /** Graph API version, e.g. v24.0. Each version is supported for about two years. */
+  @Matches(/^v\d+\.\d$/)
+  META_GRAPH_API_VERSION = 'v24.0';
+
   /** UploadThing token (dashboard → API Keys). Media uploads stay off until it's set. */
   @IsOptional()
   @IsString()

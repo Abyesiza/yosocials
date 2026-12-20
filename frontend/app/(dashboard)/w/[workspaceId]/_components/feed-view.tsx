@@ -69,7 +69,7 @@ function EmptyFeed({ hasAccounts, canCreate, canConnect, href }: { hasAccounts: 
   return (
     <EmptyState
       title="Connect your first account"
-      body="Connect LinkedIn, X, TikTok, Bluesky, Mastodon, Telegram or Discord to post to all of them from one place."
+      body="Connect Instagram, LinkedIn, X, TikTok, Bluesky, Mastodon, Telegram or Discord to post to all of them from one place."
       action={canConnect && <ButtonLink href={href("/accounts")}>Connect an account</ButtonLink>}
     />
   );

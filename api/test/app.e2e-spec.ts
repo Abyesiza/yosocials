@@ -231,6 +231,7 @@ describe('Aby Socials API', () => {
     ).toEqual([
       'bluesky',
       'discord',
+      'instagram',
       'linkedin',
       'mastodon',
       'telegram',

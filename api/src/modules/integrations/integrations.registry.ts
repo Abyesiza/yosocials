@@ -7,6 +7,7 @@ import { MastodonProvider } from './providers/mastodon/mastodon.provider.js';
 import { TelegramProvider } from './providers/telegram/telegram.provider.js';
 import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInProvider } from './providers/linkedin/linkedin.provider.js';
+import { InstagramProvider } from './providers/instagram/instagram.provider.js';
 import { XProvider } from './providers/x/x.provider.js';
 
 /** Looks up the provider for a platform. The single place providers are listed. */
@@ -22,6 +23,7 @@ export class IntegrationsRegistry {
     tiktok: TikTokProvider,
     x: XProvider,
     linkedin: LinkedInProvider,
+    instagram: InstagramProvider,
   ) {
     const list: PlatformProvider[] = [
       bluesky,
@@ -31,6 +33,7 @@ export class IntegrationsRegistry {
       tiktok,
       x,
       linkedin,
+      instagram,
     ];
     this.providers = new Map(list.map((p) => [p.platform, p]));
 

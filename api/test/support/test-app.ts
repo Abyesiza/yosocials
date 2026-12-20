@@ -60,6 +60,14 @@ export async function startTestApp(
     LINKEDIN_REDIRECT_URI:
       'https://abysocials.test/integrations/linkedin/callback',
     LINKEDIN_SCOPES: 'openid profile w_member_social r_member_postAnalytics',
+    META_APP_ID: 'meta-app-id',
+    META_APP_SECRET: 'meta-app-secret',
+    INSTAGRAM_REDIRECT_URI:
+      'https://abysocials.test/integrations/instagram/callback',
+    INSTAGRAM_SCOPES:
+      'instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement',
+    INSTAGRAM_CONFIG_ID: '',
+    META_GRAPH_API_VERSION: 'v24.0',
     // base64 {"apiKey":"sk_test_fake","appId":"testapp","regions":["sea1"]}
     UPLOADTHING_TOKEN:
       'eyJhcGlLZXkiOiAic2tfdGVzdF9mYWtlIiwgImFwcElkIjogInRlc3RhcHAiLCAicmVnaW9ucyI6IFsic2VhMSJdfQ==',
