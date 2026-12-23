@@ -35,8 +35,9 @@ const FRIENDLY: Record<string, string> = {
     'TikTok isn’t letting this account post right now.',
   reached_active_user_cap:
     'TikTok’s daily limit of creators posting through Aby Socials was reached. Try again tomorrow.',
+  // Only seen if the API runs with a sandbox or unaudited client key.
   unaudited_client_can_only_post_to_private_accounts:
-    'Until TikTok approves Aby Socials, it can only post to private TikTok accounts. In the TikTok app, turn on Settings and privacy → Privacy → Private account, then post again with “Only me”.',
+    'TikTok only accepted this as a private post. Ask whoever runs Aby Socials to check the TikTok app is set up for production.',
   url_ownership_unverified:
     'TikTok couldn’t confirm where the media is stored. Ask whoever runs Aby Socials to verify the media domain with TikTok.',
   privacy_level_option_mismatch:

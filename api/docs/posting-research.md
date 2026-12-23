@@ -37,7 +37,7 @@ Sources: datareportal.com/reports/digital-2026-{uganda,kenya,nigeria,south-afric
 | --- | --- | --- |
 | X | 100 posts / 15 min per user; 10,000 / 24 h per app. Each post billed $0.015, $0.20 with a link | 429 code 88; `x-rate-limit-reset` |
 | LinkedIn | Share on LinkedIn: 150 calls / day per member (uploads count), 100,000 per app; resets midnight UTC | 429, no retry header |
-| TikTok | ~15 Direct Posts / day per creator, shared across apps (“typically”); 6 publish inits / minute; unaudited apps: 5 users / day, private only | 403 `spam_risk_too_many_posts`, 429 `rate_limit_exceeded` |
+| TikTok | ~15 Direct Posts / day per creator, shared across apps (“typically”); 6 publish inits / minute; audited (production) since 2026-12, so public posts are allowed (unaudited apps: 5 users / day, private only) | 403 `spam_risk_too_many_posts`, 429 `rate_limit_exceeded` |
 | Bluesky | 5,000 write points / hour, 35,000 / day (a post = 3); 30 logins / 5 min; video daily limits via `getUploadLimits` | 429 |
 | Mastodon | 300 requests / 5 min; ~300 posts / 3 h; 30 uploads / 30 min (defaults; instances may differ) | 429, `X-RateLimit-Reset` |
 | Telegram | ~1 message / s per chat, 20 / min per group or channel, 30 / s per bot | 429 with `retry_after` |

@@ -405,6 +405,69 @@ describe('TikTok', () => {
     });
   });
 
+  it('waits for TikTok’s moderation before linking a public post', async () => {
+    const video = await upload('video/mp4');
+    const post = await api
+      .post('/posts')
+      .send({
+        body: 'Public launch',
+        media: [
+          { path: video.path, contentType: 'video/mp4', size: 5_000_000 },
+        ],
+        targets: [
+          {
+            accountId: tiktokId,
+            options: { mode: 'direct', privacyLevel: 'PUBLIC_TO_EVERYONE' },
+          },
+        ],
+      })
+      .expect(201);
+    await api.post(`/posts/${post.body.id}/publish`).expect(200);
+    expect(sent(`${TT}/v2/post/publish/video/init/`)[0].body).toMatchObject({
+      post_info: { privacy_level: 'PUBLIC_TO_EVERYONE' },
+    });
+
+    // Complete, but still under review: no public id yet.
+    publishStatus = '{"status":"PUBLISH_COMPLETE"}';
+    const pending = await api.post(`/posts/${post.body.id}/sync`).expect(200);
+    expect(pending.body[0].status).toBe('processing');
+    let target = (await api.get(`/posts/${post.body.id}`)).body.targets[0];
+    expect(target.lastError).toMatch(/reviewing/);
+
+    publishStatus =
+      '{"status":"PUBLISH_COMPLETE","publicaly_available_post_id":[7300000000000000002]}';
+    await api.post(`/posts/${post.body.id}/sync`).expect(200);
+    target = (await api.get(`/posts/${post.body.id}`)).body.targets[0];
+    expect(target).toMatchObject({
+      status: 'published',
+      lastError: null,
+      externalUrl: 'https://www.tiktok.com/@creator/video/7300000000000000002',
+    });
+  });
+
+  it('marks a private post published without waiting for a public id', async () => {
+    const video = await upload('video/mp4');
+    const post = await api
+      .post('/posts')
+      .send({
+        body: 'Just for me',
+        media: [
+          { path: video.path, contentType: 'video/mp4', size: 5_000_000 },
+        ],
+        targets: [
+          {
+            accountId: tiktokId,
+            options: { mode: 'direct', privacyLevel: 'SELF_ONLY' },
+          },
+        ],
+      })
+      .expect(201);
+    await api.post(`/posts/${post.body.id}/publish`).expect(200);
+    publishStatus = '{"status":"PUBLISH_COMPLETE"}';
+    const synced = await api.post(`/posts/${post.body.id}/sync`).expect(200);
+    expect(synced.body[0].status).toBe('published');
+  });
+
   it('sends photos to the TikTok inbox as a draft', async () => {
     const photos = [await upload('image/jpeg'), await upload('image/webp')];
     const post = await api

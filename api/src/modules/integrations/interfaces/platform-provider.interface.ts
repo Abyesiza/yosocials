@@ -156,9 +156,16 @@ export interface PublishResult {
   processing?: boolean;
 }
 
+/** The target being checked: its settings and when it was sent. */
+export interface PublishCheckTarget {
+  options: Record<string, unknown> | null;
+  publishedAt: Date | null;
+}
+
 /** Outcome of an asynchronous publish, from `checkPublish`. */
 export type PublishCheck =
-  | { state: 'processing' }
+  /** `note` is shown on the target while it waits (e.g. under the platform's review). */
+  | { state: 'processing'; note?: string }
   /** Delivered as a draft the creator finishes in the platform's app. */
   | { state: 'in_inbox' }
   | { state: 'published'; externalId?: string; externalUrl?: string }
@@ -229,6 +236,7 @@ export interface PlatformProvider<TCredentials extends object = object> {
   checkPublish?(
     credentials: TCredentials,
     externalId: string,
+    target: PublishCheckTarget,
   ): Promise<PublishCheck>;
 
   /** Live details the composer must show before posting (e.g. TikTok's creator info). */

@@ -7,6 +7,7 @@ import type {
   PostMetrics,
   ProviderCapabilities,
   PublishCheck,
+  PublishCheckTarget,
   PublishInput,
   PublishResult,
   ReadinessInput,
@@ -44,6 +45,12 @@ export interface TikTokCreatorInfoResult {
 const MAX_IMAGES = 35;
 const VIDEO_QUERY_BATCH = 20;
 const PUBLIC_VIDEO_ID = /^\d+$/;
+/**
+ * TikTok reports PUBLISH_COMPLETE before moderation clears a post; its public
+ * id (needed for the link and metrics) appears only once it's visible. Wait
+ * this long for it before calling the post published without one.
+ */
+const MODERATION_WAIT_MS = 48 * 3_600_000;
 
 const FAIL_REASONS: Record<string, string> = {
   file_format_check_failed:
@@ -344,6 +351,7 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
   async checkPublish(
     { openId }: TikTokCredentials,
     publishId: string,
+    target: PublishCheckTarget,
   ): Promise<PublishCheck> {
     const status = await this.api.call<TikTokPublishStatus>(
       openId,
@@ -362,9 +370,22 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
             'TikTok couldn’t publish this post. Check the video or photos and try again.',
         };
       case 'PUBLISH_COMPLETE': {
-        // Empty for private posts: there is no public video to link to.
         const id = status.publicaly_available_post_id?.[0];
-        if (id === undefined) return { state: 'published' };
+        if (id === undefined) {
+          // Private posts never get a public id. Others get one once TikTok's
+          // moderation clears them, so keep checking for a while.
+          const o = target.options as Partial<TikTokOptionsDto> | null;
+          const isPrivate =
+            o?.mode === 'direct' && o.privacyLevel === 'SELF_ONLY';
+          const sentAt = target.publishedAt?.getTime() ?? 0;
+          if (!isPrivate && Date.now() - sentAt < MODERATION_WAIT_MS) {
+            return {
+              state: 'processing',
+              note: 'Posted to TikTok. TikTok is reviewing it, and the link and stats appear once it’s public.',
+            };
+          }
+          return { state: 'published' };
+        }
         const [video] = await this.queryVideos(
           openId,
           [String(id)],

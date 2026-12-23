@@ -203,6 +203,7 @@ export class PublishingService {
       const check = await provider.checkPublish(
         await this.accounts.getCredentials(target.accountId),
         target.externalId,
+        { options: target.options, publishedAt: target.publishedAt },
       );
       const expired =
         (target.publishedAt?.getTime() ?? 0) <
@@ -243,7 +244,7 @@ export class PublishingService {
       const note =
         check.state === 'in_inbox'
           ? `Waiting in the ${provider.displayName} inbox: open the notification in the app to finish posting.`
-          : null;
+          : (check.note ?? null);
       if (note !== target.lastError) {
         await this.targets.update(target.id, { lastError: note });
       }
