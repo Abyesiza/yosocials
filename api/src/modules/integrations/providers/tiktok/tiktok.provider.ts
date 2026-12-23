@@ -40,6 +40,8 @@ export interface TikTokCreatorInfoResult {
   maxVideoPostDurationSec: number | null;
   canDirectPost: boolean;
   canUploadToInbox: boolean;
+  /** False until TikTok audits the app: Direct Posts are then “Only me” only. */
+  directPostAudited: boolean;
 }
 
 const MAX_IMAGES = 35;
@@ -203,6 +205,17 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
     if (o.mode === 'direct' && !o.privacyLevel) {
       issues.push('choose who can see this post.');
     }
+    if (o.mode === 'direct' && !this.api.directPostAudited) {
+      if (o.brandedContent) {
+        issues.push(
+          'send branded content to the TikTok inbox. Until TikTok audits Aby Socials, direct posts must be “Only me”, and branded content can’t be private.',
+        );
+      } else if (o.privacyLevel && o.privacyLevel !== 'SELF_ONLY') {
+        issues.push(
+          'choose “Only me”, or send the post to the TikTok inbox. Until TikTok audits Aby Socials, direct posts must be private.',
+        );
+      }
+    }
     if (o.brandedContent && o.privacyLevel === 'SELF_ONLY') {
       issues.push(
         'choose an audience other than “Only me”. Branded content can’t be private.',
@@ -232,6 +245,7 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
         maxVideoPostDurationSec: null,
         canDirectPost,
         canUploadToInbox,
+        directPostAudited: this.api.directPostAudited,
       };
     }
     const info = await this.queryCreator(openId);
@@ -239,13 +253,17 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
       nickname: info.creator_nickname,
       username: info.creator_username || null,
       avatarUrl: info.creator_avatar_url || null,
-      privacyLevelOptions: info.privacy_level_options,
+      // Unaudited apps may only offer what TikTok will accept.
+      privacyLevelOptions: this.api.directPostAudited
+        ? info.privacy_level_options
+        : info.privacy_level_options.filter((l) => l === 'SELF_ONLY'),
       commentDisabled: info.comment_disabled,
       duetDisabled: info.duet_disabled,
       stitchDisabled: info.stitch_disabled,
       maxVideoPostDurationSec: info.max_video_post_duration_sec,
       canDirectPost,
       canUploadToInbox,
+      directPostAudited: this.api.directPostAudited,
     };
   }
 

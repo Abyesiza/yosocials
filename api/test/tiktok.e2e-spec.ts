@@ -1,4 +1,5 @@
 import { AnalyticsService } from '../src/modules/analytics/analytics.service.js';
+import { TikTokApi } from '../src/modules/integrations/providers/tiktok/tiktok-api.js';
 import { ProviderSessionsService } from '../src/modules/integrations/sessions/provider-sessions.service.js';
 import { mockFetch, type RecordedRequest } from './support/mock-fetch.js';
 import {
@@ -134,8 +135,16 @@ beforeAll(async () => {
   owner = await signUp(t.http, 'TikTok owner');
 }, 60_000);
 
+/** Flips TIKTOK_DIRECT_POST_AUDITED for one test; it's off by default, as in production today. */
+const audited = (on: boolean) => {
+  t.app.get(TikTokApi).directPostAudited = on;
+};
+
 beforeEach(() => stub());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  audited(false);
+});
 afterAll(() => t?.close());
 
 describe('TikTok', () => {
@@ -230,14 +239,108 @@ describe('TikTok', () => {
       nickname: 'Creator',
       username: 'creator',
       avatarUrl: 'https://p16.tiktokcdn.com/avatar.jpg',
-      privacyLevelOptions: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'],
+      // Unaudited: only what TikTok accepts from this app.
+      privacyLevelOptions: ['SELF_ONLY'],
       commentDisabled: false,
       duetDisabled: true,
       stitchDisabled: false,
       maxVideoPostDurationSec: 300,
       canDirectPost: true,
       canUploadToInbox: true,
+      directPostAudited: false,
     });
+
+    audited(true);
+    const after = await api
+      .get(`/accounts/${tiktokId}/creator-info`)
+      .expect(200);
+    expect(after.body).toMatchObject({
+      privacyLevelOptions: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'],
+      directPostAudited: true,
+    });
+  });
+
+  it('keeps direct posts private until TikTok audits the app', async () => {
+    const video = await upload('video/mp4');
+    const media = [
+      { path: video.path, contentType: 'video/mp4', size: 5_000_000 },
+    ];
+    const scheduledAt = new Date(Date.now() + 3_600_000).toISOString();
+
+    const pub = await api
+      .post('/posts')
+      .send({
+        body: 'Public',
+        media,
+        scheduledAt,
+        targets: [
+          {
+            accountId: tiktokId,
+            options: { mode: 'direct', privacyLevel: 'PUBLIC_TO_EVERYONE' },
+          },
+        ],
+      })
+      .expect(400);
+    expect(pub.body.message.join(' ')).toMatch(/choose “Only me”/);
+
+    const branded = await api
+      .post('/posts')
+      .send({
+        body: 'Sponsored',
+        media,
+        scheduledAt,
+        targets: [
+          {
+            accountId: tiktokId,
+            options: {
+              mode: 'direct',
+              privacyLevel: 'FOLLOWER_OF_CREATOR',
+              brandedContent: true,
+            },
+          },
+        ],
+      })
+      .expect(400);
+    expect(branded.body.message.join(' ')).toMatch(/TikTok inbox/);
+
+    // The inbox isn't restricted.
+    await api
+      .post('/posts')
+      .send({
+        body: 'Public via inbox',
+        media,
+        scheduledAt,
+        targets: [{ accountId: tiktokId, options: { mode: 'inbox' } }],
+      })
+      .expect(201)
+      .then((res) => api.post(`/posts/${res.body.id}/unschedule`).expect(200));
+    expect(sent(`${TT}/v2/post/publish/video/init/`)).toHaveLength(0);
+  });
+
+  it('moves a post to the next day when TikTok’s daily creator cap for the app is hit', async () => {
+    const video = await upload('video/mp4');
+    const post = await api
+      .post('/posts')
+      .send({
+        body: 'Sixth creator',
+        media: [
+          { path: video.path, contentType: 'video/mp4', size: 5_000_000 },
+        ],
+        targets: [
+          {
+            accountId: tiktokId,
+            options: { mode: 'direct', privacyLevel: 'SELF_ONLY' },
+          },
+        ],
+      })
+      .expect(201);
+    videoInitError = 'reached_active_user_cap';
+    const res = await api.post(`/posts/${post.body.id}/publish`).expect(200);
+    videoInitError = null;
+    expect(res.body[0].status).toBe('scheduled');
+    const account = await api.get(`/accounts/${tiktokId}`).expect(200);
+    expect(account.body.status).toBe('active');
+    await api.post(`/posts/${post.body.id}/unschedule`).expect(200);
   });
 
   it('names uploads under the workspace and enforces the media rules', async () => {
@@ -406,6 +509,7 @@ describe('TikTok', () => {
   });
 
   it('waits for TikTok’s moderation before linking a public post', async () => {
+    audited(true);
     const video = await upload('video/mp4');
     const post = await api
       .post('/posts')
@@ -508,6 +612,7 @@ describe('TikTok', () => {
   });
 
   it('fails a direct post whose privacy choice the creator no longer has', async () => {
+    audited(true);
     const video = await upload('video/mp4');
     const post = await api
       .post('/posts')

@@ -28,6 +28,10 @@ export function tiktokIssues(options: TikTokOptions | undefined, info: TikTokCre
   if (!options?.mode) return [...issues, "Choose how to post to TikTok."];
   if (options.mode === "direct") {
     if (!options.privacyLevel) issues.push("Choose who can see the TikTok post.");
+    if (info && !info.directPostAudited) {
+      if (options.brandedContent) issues.push("Send branded content to the TikTok inbox: direct posts must be “Only me” for now.");
+      else if (options.privacyLevel && options.privacyLevel !== "SELF_ONLY") issues.push("Direct TikTok posts must be “Only me” for now, or send it to the inbox.");
+    }
     const max = info?.maxVideoPostDurationSec;
     if (media.kind === "video" && max && media.durationSec && media.durationSec > max) {
       issues.push(`This TikTok account can post videos up to ${max} seconds.`);
@@ -83,6 +87,7 @@ export function TikTokSettings({
   const set = (patch: Partial<TikTokOptions>) => onChange({ ...(value ?? { mode: "direct" }), ...patch } as TikTokOptions);
   const direct = value?.mode === "direct";
   const video = media.kind === "video";
+  const limited = info ? !info.directPostAudited : false;
   const tooLong = video && direct && info?.maxVideoPostDurationSec && media.durationSec && media.durationSec > info.maxVideoPostDurationSec;
 
   return (
@@ -100,13 +105,19 @@ export function TikTokSettings({
 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-semibold text-foreground">How to post</legend>
-        <Radio name={`mode-${account.id}`} checked={direct} disabled={info ? !info.canDirectPost : false} onChange={() => set({ mode: "direct" })} label="Post to the profile" hint="Goes live on TikTok with the settings below." />
-        <Radio name={`mode-${account.id}`} checked={value?.mode === "inbox"} disabled={info ? !info.canUploadToInbox : false} onChange={() => onChange({ mode: "inbox", ...(value?.photoTitle && { photoTitle: value.photoTitle }) })} label="Send to the TikTok inbox as a draft" hint="TikTok notifies the creator, who finishes editing and posts from the app." />
+        <Radio name={`mode-${account.id}`} checked={direct} disabled={info ? !info.canDirectPost : false} onChange={() => set({ mode: "direct" })} label="Post to the profile" hint={limited ? "Posts as “Only me”: only you can see it until you make it public in the TikTok app. Your TikTok account must be private." : "Goes live on TikTok with the settings below."} />
+        <Radio name={`mode-${account.id}`} checked={value?.mode === "inbox"} disabled={info ? !info.canUploadToInbox : false} onChange={() => onChange({ mode: "inbox", ...(value?.photoTitle && { photoTitle: value.photoTitle }) })} label="Send to the TikTok inbox as a draft" hint={limited ? "Best for public posts for now: TikTok notifies the creator, who picks the audience and posts from the app." : "TikTok notifies the creator, who finishes editing and posts from the app."} />
       </fieldset>
 
       {direct && (
         <>
-          <Field label="Who can see this post" hint="These are the audiences this TikTok account allows. A private account can’t post to Everyone.">
+          {limited && (
+            <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+              TikTok is still reviewing Aby Socials for direct posting. Until then, direct posts are “Only me” and the TikTok account must be private
+              (Settings and privacy → Privacy → Private account). To post publicly now, send it to the TikTok inbox instead.
+            </p>
+          )}
+          <Field label="Who can see this post" hint={limited ? "Only “Only me” is available until TikTok finishes its review." : "These are the audiences this TikTok account allows. A private account can’t post to Everyone."}>
             <Select value={value?.privacyLevel ?? ""} onChange={(e) => set({ privacyLevel: (e.target.value || undefined) as TikTokPrivacyLevel | undefined })} aria-invalid={!value?.privacyLevel}>
               <option value="" disabled>Choose who can see it</option>
               {(info?.privacyLevelOptions ?? []).map((level) => (
@@ -134,7 +145,7 @@ export function TikTokSettings({
             {disclose && (
               <div className="space-y-2 pl-1">
                 <Check label="Your brand" hint="You’re promoting yourself or your own business." checked={Boolean(value?.brandOrganic)} onChange={(v) => set({ brandOrganic: v })} />
-                <Check label="Branded content" hint="You’re promoting another brand or a third party." checked={Boolean(value?.brandedContent)} onChange={(v) => set({ brandedContent: v, ...(v && value?.privacyLevel === "SELF_ONLY" && { privacyLevel: undefined }) })} />
+                <Check label="Branded content" hint={limited ? "Not available for direct posts yet: branded content can’t be private. Send it to the TikTok inbox instead." : "You’re promoting another brand or a third party."} disabled={limited} checked={Boolean(value?.brandedContent)} onChange={(v) => set({ brandedContent: v, ...(v && value?.privacyLevel === "SELF_ONLY" && { privacyLevel: undefined }) })} />
                 {(value?.brandOrganic || value?.brandedContent) ? (
                   <p className="text-xs text-muted-foreground">
                     Your {video ? "video" : "photo post"} will be labelled “{value?.brandedContent ? "Paid partnership" : "Promotional content"}”.

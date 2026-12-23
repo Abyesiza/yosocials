@@ -180,6 +180,8 @@ export interface TikTokCreatorInfo {
   maxVideoPostDurationSec: number | null;
   canDirectPost: boolean;
   canUploadToInbox: boolean;
+  /** False until TikTok audits Aby Socials: direct posts must be "Only me" from a private account. */
+  directPostAudited: boolean;
 }
 
 export interface Account {

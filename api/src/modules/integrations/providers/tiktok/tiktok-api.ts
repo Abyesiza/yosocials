@@ -35,9 +35,8 @@ const FRIENDLY: Record<string, string> = {
     'TikTok isn’t letting this account post right now.',
   reached_active_user_cap:
     'TikTok’s daily limit of creators posting through Aby Socials was reached. Try again tomorrow.',
-  // Only seen if the API runs with a sandbox or unaudited client key.
   unaudited_client_can_only_post_to_private_accounts:
-    'TikTok only accepted this as a private post. Ask whoever runs Aby Socials to check the TikTok app is set up for production.',
+    'Until TikTok audits Aby Socials, direct posts only work from private TikTok accounts. In the TikTok app, turn on Settings and privacy → Privacy → Private account and post again, or send the post to the TikTok inbox instead.',
   url_ownership_unverified:
     'TikTok couldn’t confirm where the media is stored. Ask whoever runs Aby Socials to verify the media domain with TikTok.',
   privacy_level_option_mismatch:
@@ -50,8 +49,9 @@ const STATUS_OF: Record<string, number> = {
   access_token_invalid: 401,
   scope_not_authorized: 403,
   rate_limit_exceeded: 429,
-  // TikTok answers 403, but the account is fine: it's a daily cap, not lost access.
+  // TikTok answers 403, but the account is fine: these are daily caps, not lost access.
   spam_risk_too_many_posts: 429,
+  reached_active_user_cap: 429,
 };
 
 /**
@@ -64,6 +64,8 @@ export class TikTokApi {
   private readonly clientSecret?: string;
   private readonly redirectUri?: string;
   private readonly scopes: string;
+  /** False until TikTok audits the app: Direct Posts must then be private. */
+  directPostAudited: boolean;
 
   constructor(
     config: ConfigService<EnvironmentVariables, true>,
@@ -73,6 +75,9 @@ export class TikTokApi {
     this.clientSecret = config.get('TIKTOK_CLIENT_SECRET', { infer: true });
     this.redirectUri = config.get('TIKTOK_REDIRECT_URI', { infer: true });
     this.scopes = config.get('TIKTOK_SCOPES', { infer: true });
+    this.directPostAudited = config.get('TIKTOK_DIRECT_POST_AUDITED', {
+      infer: true,
+    });
   }
 
   isConfigured(): boolean {
@@ -236,7 +241,9 @@ export class TikTokApi {
       { code },
       {
         retryAfterMs,
-        dailyLimitReached: code === 'spam_risk_too_many_posts',
+        dailyLimitReached:
+          code === 'spam_risk_too_many_posts' ||
+          code === 'reached_active_user_cap',
       },
     );
   }

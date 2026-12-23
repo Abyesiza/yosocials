@@ -122,6 +122,15 @@ export class EnvironmentVariables {
   TIKTOK_SCOPES =
     'user.info.basic,user.info.profile,video.publish,video.upload,video.list';
 
+  /**
+   * Whether TikTok has audited the app for Direct Post. Until then TikTok only
+   * takes “Only me” posts from private accounts, from up to 5 creators a day;
+   * inbox uploads aren't limited. Set true once the audit passes.
+   */
+  @Transform(toBoolean)
+  @IsBoolean()
+  TIKTOK_DIRECT_POST_AUDITED = false;
+
   /** X app OAuth 2.0 credentials from console.x.com. X stays unavailable until all three are set. */
   @IsOptional()
   @IsString()
