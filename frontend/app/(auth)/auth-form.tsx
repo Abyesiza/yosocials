@@ -3,11 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { Button, Field, Input, PasswordInput, PasswordStrength } from "@/app/components/ui";
+import { Button, Field, GoogleButton, Input, PasswordInput, PasswordStrength } from "@/app/components/ui";
 import { authCall } from "@/app/lib/api/client";
 import { FormError, submitWithErrors } from "@/app/lib/forms";
+import { takeNotice } from "@/app/lib/notice";
 import { signInSchema, signUpSchema } from "@/app/lib/validation/schemas";
 
 // Only follow same-site relative paths, so ?next= can't send users elsewhere.
@@ -16,7 +18,7 @@ const safeNext = (next: string | null) =>
 
 type SignUpInput = z.input<typeof signUpSchema>;
 
-export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
+export function AuthForm({ mode, google }: { mode: "signin" | "signup"; google: boolean }) {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const signup = mode === "signup";
@@ -27,6 +29,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   });
   const { errors, isSubmitting } = form.formState;
   const password = useWatch({ control: form.control, name: "password" });
+
+  // A message from the Google redirect, e.g. "Google hasn’t confirmed the email…".
+  useEffect(() => {
+    const notice = takeNotice();
+    if (notice) form.setError("root.server", { message: notice.message });
+  }, [form]);
 
   const onSubmit = submitWithErrors(form, async (values) => {
     // The confirmation only checks typing; the API takes the password once.
@@ -45,6 +53,16 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           {signup ? "Plan, post and track every platform in one place." : "Log in to plan, publish and track your posts."}
         </p>
       </div>
+      {google && (
+        <>
+          <GoogleButton href={`/auth/google${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            or with your email
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
       {signup && (
         <Field label="Name" error={errors.name?.message}>
           <Input autoComplete="name" aria-invalid={Boolean(errors.name)} {...form.register("name")} />
@@ -70,7 +88,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       <FormError form={form} />
       {signup && (
         <p className="text-xs leading-5 text-muted-foreground">
-          By signing up, you agree to our{" "}
+          By signing up{google ? " (with Google or your email)" : ""}, you agree to our{" "}
           <Link href="/terms" className="font-medium text-primary hover:underline">Terms of Service</Link> and{" "}
           <Link href="/privacy" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
         </p>

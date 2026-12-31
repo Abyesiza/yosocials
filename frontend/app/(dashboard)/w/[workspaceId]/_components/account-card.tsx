@@ -56,14 +56,18 @@ export function AccountCard({ account, onChange }: { account: Account; onChange:
       {account.status === "active" && <AccountAudience accountId={account.id} />}
       {account.platform === "tiktok" && account.status === "active" && <TikTokCollabEntry accountId={account.id} />}
       {can("admin") && (
-        <div className="mt-3 flex gap-2 border-t border-border pt-3">
+        <>
+          {/* Pushes the actions to the bottom, so cards in a row line up. */}
+          <div aria-hidden className="min-h-3 flex-1" />
+          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
           <Button size="sm" variant="outline" loading={busy === "verify"} onClick={() => run("verify", () => api(`${base}/accounts/${account.id}/verify`, { method: "POST" }))}>
             <LuRefreshCw className="h-3.5 w-3.5" aria-hidden /> Check connection
           </Button>
           <Button size="sm" variant="destructive-ghost" loading={busy === "remove"} onClick={disconnect}>
             <LuTrash2 className="h-3.5 w-3.5" aria-hidden /> Disconnect
           </Button>
-        </div>
+          </div>
+        </>
       )}
       <div className="mt-2"><ErrorNote error={error} /></div>
     </Card>

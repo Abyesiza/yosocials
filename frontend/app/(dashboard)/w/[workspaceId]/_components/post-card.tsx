@@ -53,14 +53,14 @@ export function PostCard({ item }: { item: FeedItem }) {
       </p>
 
       {published ? (
-        <footer className="mt-3 flex items-center gap-4 border-t border-border bg-muted/30 px-4 py-2.5 text-sm text-foreground">
+        <footer className="@container mt-3 flex items-center gap-3 border-t border-border bg-muted/30 px-4 py-2.5 text-sm text-foreground @[20rem]:gap-4">
           <Metric Icon={LuEye} value={metrics.views} label="views" />
           <Metric Icon={LuHeart} value={metrics.likes} label="likes" />
           <Metric Icon={LuRepeat2} value={metrics.reposts} label="reposts" />
           <Metric Icon={LuMessageCircle} value={metrics.replies} label="replies" />
           <Metric Icon={LuQuote} value={metrics.quotes} label="quotes" />
           <span className="ml-auto flex items-center gap-1">
-            {engagement > 0 && <span className="hidden text-xs text-muted-foreground sm:inline" title="Likes, reposts, replies and quotes">{compact(engagement)} total</span>}
+            {engagement > 0 && <span className="hidden whitespace-nowrap text-xs text-muted-foreground @[22rem]:inline" title="Likes, reposts, replies and quotes">{compact(engagement)} total</span>}
             {item.externalUrl && (
               <a
                 href={item.externalUrl}

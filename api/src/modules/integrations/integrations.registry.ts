@@ -9,6 +9,7 @@ import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInProvider } from './providers/linkedin/linkedin.provider.js';
 import { InstagramProvider } from './providers/instagram/instagram.provider.js';
 import { XProvider } from './providers/x/x.provider.js';
+import { YouTubeProvider } from './providers/youtube/youtube.provider.js';
 
 /** Looks up the provider for a platform. The single place providers are listed. */
 @Injectable()
@@ -24,6 +25,7 @@ export class IntegrationsRegistry {
     x: XProvider,
     linkedin: LinkedInProvider,
     instagram: InstagramProvider,
+    youtube: YouTubeProvider,
   ) {
     const list: PlatformProvider[] = [
       bluesky,
@@ -34,6 +36,7 @@ export class IntegrationsRegistry {
       x,
       linkedin,
       instagram,
+      youtube,
     ];
     this.providers = new Map(list.map((p) => [p.platform, p]));
 

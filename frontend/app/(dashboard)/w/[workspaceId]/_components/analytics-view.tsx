@@ -76,7 +76,7 @@ function Report({ data }: { data: Overview }) {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {tiles.map(([label, value, icon]) => <StatCard key={label} label={label} value={compact(value)} icon={icon} />)}
       </div>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader title="Engagement by account" description={`Last ${data.days} days`} icon={<LuUsers />} />
           <ul className="divide-y divide-border">

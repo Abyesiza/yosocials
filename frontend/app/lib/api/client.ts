@@ -17,7 +17,8 @@ function messageOf(body: unknown, status: number): string {
   if (body && typeof body === "object" && "message" in body) {
     const m = (body as { message: unknown }).message;
     if (Array.isArray(m)) return m.join("\n");
-    if (typeof m === "string") return m;
+    // Nest's default for an unexpected error isn't a message for people.
+    if (typeof m === "string") return status >= 500 && /^internal server error$/i.test(m) ? "We hit a problem on our side. Try again in a moment." : m;
   }
   return fallbackMessage(status);
 }

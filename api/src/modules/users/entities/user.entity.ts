@@ -12,9 +12,14 @@ export class User extends BaseEntity {
   @Column({ type: 'varchar', length: 120 })
   name: string;
 
-  /** scrypt hash from PasswordHasher. Never selected unless asked for. */
-  @Column({ type: 'text', select: false })
-  passwordHash: string;
+  /** scrypt hash from PasswordHasher; null for accounts that only use Google. Never selected unless asked for. */
+  @Column({ type: 'text', nullable: true, select: false })
+  passwordHash: string | null;
+
+  /** Google's stable account id (`sub`), once they've used Continue with Google. */
+  @Index({ unique: true })
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  googleId: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   lastSignInAt: Date | null;

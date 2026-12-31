@@ -9,6 +9,8 @@ import { Autopilot1795969420327 } from './1795969420327-Autopilot.js';
 import { InstagramPlatform1797780079607 } from './1797780079607-InstagramPlatform.js';
 import { AccountStatSnapshots1798721826864 } from './1798721826864-AccountStatSnapshots.js';
 import { AdminAndSupport1798723378077 } from './1798723378077-AdminAndSupport.js';
+import { YouTubePlatform1798800000000 } from './1798800000000-YouTubePlatform.js';
+import { GoogleSignIn1798900000000 } from './1798900000000-GoogleSignIn.js';
 
 /** Migrations, in order. Add each new migration class here. */
 export const MIGRATIONS = [
@@ -23,4 +25,6 @@ export const MIGRATIONS = [
   InstagramPlatform1797780079607,
   AccountStatSnapshots1798721826864,
   AdminAndSupport1798723378077,
+  YouTubePlatform1798800000000,
+  GoogleSignIn1798900000000,
 ];

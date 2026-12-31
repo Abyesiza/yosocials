@@ -33,15 +33,21 @@ import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthService } from './auth.service.js';
 import {
+  AuthOptionsDto,
   AuthResponseDto,
   AuthTokensDto,
   DeleteAccountDto,
+  GoogleCallbackDto,
+  GoogleSignInResponseDto,
+  GoogleStartResponseDto,
   MeResponseDto,
+  SignInMethodsDto,
   RefreshTokenDto,
   SignInDto,
   SignUpDto,
   SignUpResponseDto,
 } from './dto/auth.dto.js';
+import { GoogleSignInService } from './google/google-sign-in.service.js';
 
 /** Sign-up, sign-in and token rotation. Rate limited per IP. */
 @ApiTags('auth')
@@ -53,7 +59,41 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly users: UsersService,
+    private readonly google: GoogleSignInService,
   ) {}
+
+  /** Which ways to log in the web app should offer. */
+  @Get('options')
+  @ApiOkResponse({ type: AuthOptionsDto })
+  options(): AuthOptionsDto {
+    return { google: this.google.isConfigured() };
+  }
+
+  @Post('google/start')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GoogleStartResponseDto })
+  googleStart(): GoogleStartResponseDto {
+    return this.google.start();
+  }
+
+  /** Logs in with Google, creating the account and its first workspace on first use. */
+  @Post('google/callback')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GoogleSignInResponseDto })
+  async googleCallback(
+    @Body() dto: GoogleCallbackDto,
+  ): Promise<GoogleSignInResponseDto> {
+    const identity = await this.google.finish(dto);
+    const { user, workspace, tokens } =
+      await this.auth.signInWithGoogle(identity);
+    return {
+      user: UserResponseDto.from(user, this.users.roleOf(user)),
+      workspace: workspace
+        ? WorkspaceResponseDto.from(workspace, WorkspaceRole.Owner)
+        : null,
+      tokens,
+    };
+  }
 
   @Post('signup')
   @ApiCreatedResponse({ type: SignUpResponseDto })
@@ -104,6 +144,7 @@ export class MeController {
     private readonly users: UsersService,
     private readonly workspaces: WorkspacesService,
     private readonly deletion: AccountDeletionService,
+    private readonly google: GoogleSignInService,
   ) {}
 
   /** Deletes the account, its sessions, and workspaces where it is the only member. */
@@ -115,7 +156,7 @@ export class MeController {
     @CurrentUser() user: User,
     @Body() dto: DeleteAccountDto,
   ): Promise<void> {
-    return this.deletion.deleteAccount(user.id, dto.password);
+    return this.deletion.deleteAccount(user.id, dto);
   }
 
   @Get()
@@ -124,10 +165,39 @@ export class MeController {
     const memberships = await this.workspaces.listForUser(user.id);
     return {
       user: UserResponseDto.from(user, this.users.roleOf(user)),
+      signInMethods: await this.users.signInMethods(user.id),
       workspaces: memberships.map((m) =>
         WorkspaceResponseDto.from(m.workspace, m.role),
       ),
     };
+  }
+
+  /** Starts adding Google as a way to log in to this account. */
+  @Post('google/start')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GoogleStartResponseDto })
+  googleStart(@CurrentUser() user: User): GoogleStartResponseDto {
+    return this.google.start(user.id);
+  }
+
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottleGuard)
+  @ApiOkResponse({ type: SignInMethodsDto })
+  async linkGoogle(
+    @CurrentUser() user: User,
+    @Body() dto: GoogleCallbackDto,
+  ): Promise<SignInMethodsDto> {
+    await this.auth.linkGoogle(user.id, await this.google.finish(dto, user.id));
+    return this.users.signInMethods(user.id);
+  }
+
+  /** Stops logging in with Google. Needs a password, so the account stays reachable. */
+  @Delete('google')
+  @ApiOkResponse({ type: SignInMethodsDto })
+  async unlinkGoogle(@CurrentUser() user: User): Promise<SignInMethodsDto> {
+    await this.auth.unlinkGoogle(user.id);
+    return this.users.signInMethods(user.id);
   }
 
   @Patch()

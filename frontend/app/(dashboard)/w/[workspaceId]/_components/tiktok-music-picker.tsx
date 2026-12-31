@@ -85,7 +85,7 @@ export function TikTokMusicPicker({ value, onChange }: { value: TikTokMusicChoic
   function panel() {
     return (
     <div className="space-y-3 rounded-xl border border-border p-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Region">
           <Select value={region} onChange={(e) => setRegion(e.target.value)}>
             {regions.map((r) => <option key={r} value={r}>{regionName(r)}</option>)}

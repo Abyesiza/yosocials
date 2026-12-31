@@ -33,12 +33,12 @@ export function DashboardSidebar() {
   return (
     <>
       {open && (
-        <div aria-hidden className="fixed inset-0 z-30 bg-foreground/30 md:hidden" onClick={close} />
+        <div aria-hidden className="fixed inset-0 z-30 bg-foreground/30 lg:hidden" onClick={close} />
       )}
       <aside
         id="dashboard-sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto overscroll-contain scrollbar-none border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto overscroll-contain scrollbar-none border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -51,7 +51,7 @@ export function DashboardSidebar() {
             type="button"
             onClick={close}
             aria-label="Close menu"
-            className={cn("flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted md:hidden", focusRing)}
+            className={cn("flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted lg:hidden", focusRing)}
           >
             <LuX className="h-5 w-5" />
           </button>
@@ -77,7 +77,7 @@ export function DashboardSidebar() {
                           onClick={close}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors md:min-h-10",
+                            "group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors lg:min-h-10",
                             focusRing,
                             active
                               ? "bg-accent font-semibold text-accent-foreground"

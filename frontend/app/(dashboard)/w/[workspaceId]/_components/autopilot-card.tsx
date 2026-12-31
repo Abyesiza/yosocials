@@ -90,7 +90,7 @@ function AutopilotForm({ pilot, accounts, onSaved }: { pilot: Autopilot; account
           <Textarea rows={5} value={form.brief} onChange={(e) => set({ brief: e.target.value })} placeholder="Budgeting app for young professionals in Kampala. Mix money tips, product updates and customer stories. Friendly, no jargon." />
         </Field>
         <AccountPicker accounts={accounts} selected={form.accountIds} onChange={(accountIds) => set({ accountIds })} label="Accounts" />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Plan ahead">
             <Select value={form.weeksAhead} onChange={(e) => set({ weeksAhead: Number(e.target.value) })}>
               {WEEKS.map((w) => <option key={w} value={w}>{w} weeks</option>)}

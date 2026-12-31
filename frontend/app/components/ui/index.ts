@@ -11,3 +11,4 @@ export { StatCard } from "./stat-card";
 export { PasswordInput, PasswordStrength } from "./password-input";
 export { isNearBlack, PlatformIcon, platformLabel } from "./platform";
 export { StickyBar, StickyColumn } from "./sticky";
+export { GoogleButton, GoogleMark } from "./google-button";

@@ -48,6 +48,7 @@ const STYLE: Record<Platform, { layout: Layout; frame: string }> = {
   instagram: { layout: "mosaic", frame: "mx-auto w-full max-w-md rounded-md" },
   // w-full: in a flex column (the feed card), mx-auto alone shrinks the frame to nothing.
   tiktok: { layout: "vertical", frame: "mx-auto w-full max-w-72 rounded-lg" },
+  youtube: { layout: "grid", frame: "rounded-xl" },
 };
 
 const BADGE = "pointer-events-none absolute rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white";

@@ -102,7 +102,7 @@ export function AudienceSection({ days }: { days: number }) {
           </p>
         )}
         {tracked.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             <li className="flex">
               <StatCard className="flex-1 bg-gradient-to-br from-accent to-card" label="Total followers" value={compact(data.totals.followers)} icon={<LuUsers />} note={<Delta value={tracked.some((a) => a.change) ? data.totals.followersChange : null} period={`in ${days} days`} />} />
             </li>

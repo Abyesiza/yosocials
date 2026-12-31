@@ -35,16 +35,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas">
-      {allowed && open && <div aria-hidden className="fixed inset-0 z-30 bg-foreground/30 md:hidden" onClick={() => setOpen(false)} />}
+      {allowed && open && <div aria-hidden className="fixed inset-0 z-30 bg-foreground/30 lg:hidden" onClick={() => setOpen(false)} />}
       {allowed && <AdminSidebar open={open} onClose={() => setOpen(false)} me={me!} />}
-      <div className={cn("flex min-h-screen min-w-0 flex-col", allowed && "md:pl-64")}>
+      <div className={cn("flex min-h-screen min-w-0 flex-col", allowed && "lg:pl-64")}>
         <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border/70 bg-canvas/80 px-4 backdrop-blur-md md:px-6">
           {allowed && (
-            <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-controls="admin-sidebar" className={cn("grid h-11 w-11 place-items-center rounded-md hover:bg-muted md:hidden", focusRing)}>
+            <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-controls="admin-sidebar" className={cn("grid h-11 w-11 place-items-center rounded-md hover:bg-muted lg:hidden", focusRing)}>
               <LuMenu className="h-5 w-5" />
             </button>
           )}
-          <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background md:hidden"><LuShieldCheck className="h-3.5 w-3.5" aria-hidden /> Admin</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background lg:hidden"><LuShieldCheck className="h-3.5 w-3.5" aria-hidden /> Admin</span>
           <div className="flex-1" />
           <ButtonLink href="/dashboard" variant="ghost" size="sm" className="hidden sm:inline-flex"><LuArrowLeft className="h-4 w-4" aria-hidden /> My workspaces</ButtonLink>
           <ThemeToggle />
@@ -68,7 +68,7 @@ function AdminSidebar({ open, onClose, me }: { open: boolean; onClose: () => voi
     <aside
       id="admin-sidebar"
       className={cn(
-        "scrollbar-none fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
+        "scrollbar-none fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none lg:translate-x-0",
         open ? "translate-x-0" : "-translate-x-full",
       )}
     >
@@ -77,7 +77,7 @@ function AdminSidebar({ open, onClose, me }: { open: boolean; onClose: () => voi
           <Image src="/logo.png" alt="" width={1024} height={1024} className="h-8 w-8" />
           <span className="text-lg font-bold tracking-tight text-foreground">Aby Socials</span>
         </Link>
-        <button type="button" onClick={onClose} aria-label="Close menu" className={cn("grid h-11 w-11 place-items-center rounded-md hover:bg-muted md:hidden", focusRing)}>
+        <button type="button" onClick={onClose} aria-label="Close menu" className={cn("grid h-11 w-11 place-items-center rounded-md hover:bg-muted lg:hidden", focusRing)}>
           <LuX className="h-5 w-5" />
         </button>
       </div>
@@ -98,7 +98,7 @@ function AdminSidebar({ open, onClose, me }: { open: boolean; onClose: () => voi
             const badge = href === "/admin/support" && tickets?.total ? tickets.total : null;
             return (
               <li key={href}>
-                <Link href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors md:min-h-10", focusRing, active ? "bg-accent font-semibold text-accent-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                <Link href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors lg:min-h-10", focusRing, active ? "bg-accent font-semibold text-accent-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}>
                   <Icon className={cn("h-[18px] w-[18px]", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} aria-hidden />
                   <span className="flex-1">{label}</span>
                   {badge && <span className="rounded-full bg-warning/15 px-2 text-xs font-semibold tabular-nums text-warning">{badge}<span className="sr-only"> open</span></span>}

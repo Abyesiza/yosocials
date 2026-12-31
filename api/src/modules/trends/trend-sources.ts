@@ -32,6 +32,70 @@ export async function fetchGoogleTrends(
   return items;
 }
 
+interface YouTubePopular {
+  id?: unknown;
+  snippet?: { title?: unknown; channelTitle?: unknown };
+  statistics?: { viewCount?: unknown };
+}
+
+/** YouTube's most popular videos in a country (videos.list chart=mostPopular, 1 quota unit). */
+export async function fetchYouTubePopular(
+  apiKey: string,
+  country: string,
+  now: Date,
+): Promise<TrendItem[]> {
+  let body: { items?: unknown };
+  try {
+    body = await requestJson<{ items?: unknown }>(
+      'https://www.googleapis.com/youtube/v3/videos',
+      {
+        query: {
+          part: 'snippet,statistics',
+          chart: 'mostPopular',
+          regionCode: country,
+          maxResults: String(LIMIT),
+          fields: 'items(id,snippet(title,channelTitle),statistics(viewCount))',
+          key: apiKey,
+        },
+        timeoutMs: SOURCE_TIMEOUT_MS,
+      },
+    );
+  } catch (error) {
+    // An unsupported regionCode answers 400.
+    if ((error as { status?: number }).status === 400)
+      throw new CountryNotCovered('HTTP 400');
+    throw error;
+  }
+  if (!Array.isArray(body?.items)) throw new Error('unexpected response');
+  return (body.items as YouTubePopular[])
+    .filter(
+      (v) => typeof v?.id === 'string' && typeof v.snippet?.title === 'string',
+    )
+    .slice(0, LIMIT)
+    .map((v): TrendItem => {
+      const views = Number(v.statistics?.viewCount);
+      const channel =
+        typeof v.snippet?.channelTitle === 'string'
+          ? plainText(v.snippet.channelTitle, 100)
+          : '';
+      return {
+        source: 'youtube',
+        scope: 'country',
+        // The channel helps the AI tell a music video from a news clip.
+        term: plainText(
+          channel
+            ? `${v.snippet!.title as string} · ${channel}`
+            : (v.snippet!.title as string),
+          140,
+        ),
+        traffic: Number.isFinite(views) ? views.toLocaleString('en-GB') : null,
+        url: `https://www.youtube.com/watch?v=${encodeURIComponent(v.id as string)}`,
+        news: [],
+        observedAt: now.toISOString(),
+      };
+    });
+}
+
 interface MastodonTag {
   name?: unknown;
   url?: unknown;

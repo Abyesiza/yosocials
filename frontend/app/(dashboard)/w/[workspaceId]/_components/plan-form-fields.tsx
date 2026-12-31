@@ -75,7 +75,7 @@ export function PlanFormFields({
         <Textarea rows={6} aria-invalid={Boolean(errors.brief)} placeholder="Launch week for our budgeting app. Audience: young professionals in Kampala. Goal: waitlist sign-ups. Friendly, no jargon." {...form.register("brief")} />
       </Field>
       <AccountPicker accounts={accounts} selected={chosen} onChange={onChosen} label="Accounts" />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Start date" error={errors.startDate?.message}>
           <Input type="date" min={todayIn(audience.timeZone)} aria-invalid={Boolean(errors.startDate)} {...form.register("startDate")} />
         </Field>

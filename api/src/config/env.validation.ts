@@ -244,6 +244,53 @@ export class EnvironmentVariables {
   })
   INSTAGRAM_CONFIG_ID?: string;
 
+  /**
+   * Google Cloud OAuth client (console.cloud.google.com → APIs & Services →
+   * Credentials → OAuth client ID, type “Web application”), with the YouTube
+   * Data API enabled. YouTube stays unavailable until all three are set.
+   */
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_SECRET?: string;
+
+  /** Must match an Authorized redirect URI on the OAuth client exactly. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true })
+  YOUTUBE_REDIRECT_URI?: string;
+
+  /**
+   * Space-separated Google scopes: youtube.upload (post videos) and
+   * youtube.readonly (channel, video status and statistics). Add
+   * yt-analytics.readonly to read watch time and subscribers gained.
+   */
+  @Matches(
+    /^https:\/\/www\.googleapis\.com\/auth\/[a-z.-]+( https:\/\/www\.googleapis\.com\/auth\/[a-z.-]+)*$/,
+    {
+      message:
+        'YOUTUBE_SCOPES must be space-separated Google scope URLs, e.g. "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"',
+    },
+  )
+  YOUTUBE_SCOPES =
+    'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+
+  /**
+   * Optional Google API key (Credentials → API key, restricted to the YouTube
+   * Data API) for reading public data without an account: trending videos
+   * per country for Plan with AI. Empty: that source is skipped.
+   */
+  @IsOptional()
+  @IsString()
+  GOOGLE_API_KEY?: string;
+
+  /** "Continue with Google" for Aby Socials itself; registered on the same OAuth client. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true })
+  GOOGLE_LOGIN_REDIRECT_URI?: string;
+
   /** Graph API version, e.g. v24.0. Each version is supported for about two years. */
   @Matches(/^v\d+\.\d$/)
   META_GRAPH_API_VERSION = 'v24.0';

@@ -51,7 +51,7 @@ export function FeedView() {
         )}
       />
       <WeekStats />
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
       <section aria-labelledby="published-heading" className="min-w-0">
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
@@ -63,7 +63,7 @@ export function FeedView() {
         <ErrorNote error={feed.error} />
         {!feed.data && !feed.error && <FeedSkeleton />}
         {feed.data && items.length === 0 && <EmptyFeed hasAccounts={Boolean(accounts?.length)} canCreate={can("editor")} canConnect={can("admin")} href={href} />}
-        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {items.map((item) => (
             <PostCard key={item.id} item={item} />
           ))}
@@ -95,7 +95,7 @@ function WeekStats() {
   const value = (n: number | undefined) => (data ? compact(n) : <Bone className="h-7 w-16" />);
   const note = <a href={href("/analytics")} className="font-medium text-primary hover:underline">Last 7 days</a>;
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
       <StatCard label="Posts published" value={value(data?.totals.posts)} icon={<LuSend />} note={note} />
       <StatCard label="Engagement" value={value(data?.totals.engagement)} icon={<LuTrendingUp />} note="Likes, reposts and replies" />
       <StatCard label="Likes" value={value(data?.totals.likes)} icon={<LuHeart />} note="Across every account" />

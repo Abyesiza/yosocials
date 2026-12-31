@@ -8,7 +8,7 @@ import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AccountsService } from '../accounts/accounts.service.js';
-import { UsersService } from '../users/users.service.js';
+import { normalizeEmail, UsersService } from '../users/users.service.js';
 import { WorkspaceRole } from '../workspaces/enums/workspace-role.enum.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { RefreshToken } from './entities/refresh-token.entity.js';
@@ -31,10 +31,25 @@ export class AccountDeletionService {
     private readonly refreshTokens: Repository<RefreshToken>,
   ) {}
 
-  async deleteAccount(userId: string, password: string): Promise<void> {
+  /** Confirmed with the password, or, for accounts without one, by typing the email. */
+  async deleteAccount(
+    userId: string,
+    confirm: { password?: string; email?: string },
+  ): Promise<void> {
     const hash = await this.users.getPasswordHash(userId);
-    if (!(await this.hasher.verify(password, hash))) {
-      throw new BadRequestException('That password doesn’t match. Try again.');
+    if (hash) {
+      if (!(await this.hasher.verify(confirm.password ?? '', hash))) {
+        throw new BadRequestException(
+          'That password doesn’t match. Try again.',
+        );
+      }
+    } else {
+      const user = await this.users.findByIdOrFail(userId);
+      if (normalizeEmail(confirm.email ?? '') !== user.email) {
+        throw new BadRequestException(
+          'Type the email address you log in with, to confirm.',
+        );
+      }
     }
 
     const soleWorkspaces = await this.workspacesToDelete(userId);

@@ -88,6 +88,8 @@ export function MediaPicker({
   disabled?: boolean;
 }) {
   const { workspaceId } = useWorkspace();
+  // Every chosen platform takes video only (YouTube), so don't offer photos.
+  const videoOnly = platforms.length > 0 && platforms.every((p) => p.media && p.media.maxImages === 0);
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [framing, setFraming] = useState<Framing>("fit");
@@ -226,13 +228,15 @@ export function MediaPicker({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground">Media</p>
-          <p className="text-xs text-muted-foreground">1 video (MP4, MOV, WebM) or up to {MAX_IMAGES} photos (JPEG, PNG, WebP). Each platform gets a copy sized for it.</p>
+          <p className="text-xs text-muted-foreground">
+            {videoOnly ? "1 video (MP4, MOV, WebM)." : `1 video (MP4, MOV, WebM) or up to ${MAX_IMAGES} photos (JPEG, PNG, WebP).`} Each platform gets a copy sized for it.
+          </p>
         </div>
         <input
           ref={input}
           type="file"
           className="sr-only"
-          accept={Object.keys(TYPES).join(",")}
+          accept={Object.keys(TYPES).filter((t) => !videoOnly || t.startsWith("video/")).join(",")}
           multiple
           tabIndex={-1}
           aria-hidden

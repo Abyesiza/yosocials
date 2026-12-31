@@ -32,7 +32,7 @@ export function AudienceFields({
   const zones = useMemo(() => timeZoneOptions(value.timeZone).map((z) => [z, zoneOptionLabel(z)] as const), [value.timeZone]);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Audience country" hint={countryHint}>
         <Select
           value={value.country}

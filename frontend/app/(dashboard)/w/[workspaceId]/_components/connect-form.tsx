@@ -52,7 +52,7 @@ export function ConnectForm({ platform, onDone }: { platform: Platform; onDone: 
             </a>
           )}
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {spec.fields.map((f) => (
             <Field key={f.name} label={f.label} error={errors.credentials?.[f.name]?.message}>
               {f.secret ? (
@@ -81,7 +81,7 @@ export function ConnectForm({ platform, onDone }: { platform: Platform; onDone: 
             </Field>
           ))}
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label="This account is" hint="AI writes in a different style for each.">
             <Select {...form.register("persona")}>
               <option value="individual">A person</option>

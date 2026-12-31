@@ -42,8 +42,18 @@ export const passwordSchema = z
   })
   .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "The passwords don’t match. Type the same password twice." });
 
+export const setPasswordSchema = z
+  .object({ newPassword, confirmPassword: confirm })
+  .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "The passwords don’t match. Type the same password twice." });
+
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, "Enter your password to confirm").max(128, "Use 128 characters or fewer"),
+  confirm: z.boolean().refine((v) => v, "Tick the box to confirm"),
+});
+
+/** For accounts without a password: they type their email instead. */
+export const deleteGoogleAccountSchema = z.object({
+  password: z.string().trim().min(1, "Type your email address to confirm").max(320, "Use 320 characters or fewer"),
   confirm: z.boolean().refine((v) => v, "Tick the box to confirm"),
 });
 

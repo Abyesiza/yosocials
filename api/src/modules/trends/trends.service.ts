@@ -1,19 +1,28 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PlatformApiError } from '../../common/http/http-client.js';
 import {
   CountryNotCovered,
   fetchBlueskyTopics,
   fetchGoogleTrends,
   fetchMastodonTags,
+  fetchYouTubePopular,
 } from './trend-sources.js';
+import type { EnvironmentVariables } from '../../config/env.validation.js';
 import type { TrendItem, TrendSnapshot, TrendSource } from './trends.types.js';
 
 const TTL_MS = 3 * 60 * 60 * 1000;
 /** A failed source is retried sooner than a working one is refreshed. */
 const RETRY_MS = 10 * 60 * 1000;
-const SOURCE_ORDER: TrendSource[] = ['google_trends', 'mastodon', 'bluesky'];
+const SOURCE_ORDER: TrendSource[] = [
+  'google_trends',
+  'youtube',
+  'mastodon',
+  'bluesky',
+];
 const SOURCE_LABEL: Record<TrendSource, string> = {
   google_trends: 'Google Trends',
+  youtube: 'YouTube’s most popular videos',
   mastodon: 'Mastodon',
   bluesky: 'Bluesky',
 };
@@ -45,6 +54,13 @@ interface SourceNotes {
 export class TrendsService {
   private readonly logger = new Logger(TrendsService.name);
   private readonly cache = new Map<string, CacheEntry>();
+  /** Optional: without a key, YouTube's popular videos are skipped. */
+  private readonly youtubeKey?: string;
+
+  constructor(@Optional() config?: ConfigService<EnvironmentVariables, true>) {
+    this.youtubeKey =
+      config?.get('GOOGLE_API_KEY', { infer: true }) || undefined;
+  }
 
   /** `country` is ISO 3166-1 alpha-2. Never throws: unavailable sources become notes. */
   async forCountry(country: string): Promise<TrendSnapshot> {
@@ -59,6 +75,18 @@ export class TrendsService {
           failed: `We couldn’t get today’s Google Trends for ${name}, so they’re left out for now.`,
         },
       ),
+      ...(this.youtubeKey
+        ? [
+            this.cached(
+              `youtube:${code}`,
+              (now) => fetchYouTubePopular(this.youtubeKey!, code, now),
+              {
+                uncovered: `YouTube doesn’t list popular videos for ${name}, so they’re left out.`,
+                failed: `We couldn’t get YouTube’s popular videos for ${name}, so they’re left out for now.`,
+              },
+            ),
+          ]
+        : []),
       this.cached('mastodon', fetchMastodonTags, {
         failed:
           'We couldn’t get trending tags from Mastodon, so they’re left out for now.',
@@ -93,11 +121,13 @@ export class TrendsService {
       item.scope === 'country'
         ? `${SOURCE_LABEL[item.source]} in ${country}`
         : `${SOURCE_LABEL[item.source]}, platform-wide`;
-    const traffic = item.traffic
-      ? item.source === 'google_trends'
+    const traffic = !item.traffic
+      ? ''
+      : item.source === 'google_trends'
         ? `, ${item.traffic} searches`
-        : `, ${item.traffic} posts in the latest day`
-      : '';
+        : item.source === 'youtube'
+          ? `, ${item.traffic} views`
+          : `, ${item.traffic} posts in the latest day`;
     const news = item.news
       .slice(0, 2)
       .map((n) => `${JSON.stringify(n.title)} (${n.source || 'news'})`)

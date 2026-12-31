@@ -6,7 +6,7 @@ import { CopyrightYear } from "@/app/(marketing)/_components/site-footer";
 import type { Platform } from "@/app/lib/api/types";
 import teamPhoto from "@/public/auth/african-business-team.jpg";
 
-const PLATFORMS: Platform[] = ["instagram", "tiktok", "linkedin", "x", "bluesky", "mastodon", "telegram", "discord"];
+const PLATFORMS: Platform[] = ["instagram", "tiktok", "youtube", "linkedin", "x", "bluesky", "mastodon", "telegram", "discord"];
 const POINTS = ["One composer for every platform", "AI plans your week at the best times", "Nothing posts until you approve it"];
 
 // Photo: Iwaria Inc. on Unsplash (Unsplash License) — unsplash.com/photos/M7ALc3UuX_g

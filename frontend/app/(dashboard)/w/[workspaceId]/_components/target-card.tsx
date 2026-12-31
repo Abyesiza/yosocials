@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { LuExternalLink } from "react-icons/lu";
 import { Avatar, Button, Card, Input, PlatformIcon, platformLabel, StatusBadge, Textarea } from "@/app/components/ui";
-import type { MediaItem, PostTarget, TikTokOptions } from "@/app/lib/api/types";
+import type { MediaItem, PostTarget, TikTokOptions, YouTubeOptions } from "@/app/lib/api/types";
 import { compact, dateTime, toLocalInput } from "@/app/lib/format";
 import { EngagementHistory } from "./engagement-history";
 import { filesFor, MediaGallery, useTakesMedia } from "./media-gallery";
 import { ChangeTime } from "./schedule-suggestions";
 import { CollabStatus } from "./tiktok-collab";
 import { describeTikTok, TikTokSettings, useDisclosure, type MediaSummary } from "./tiktok-settings";
+import { describeYouTube, youtubeMedia, YouTubeSettings, type YouTubeDraft } from "./youtube-settings";
 
 export const EDITABLE = ["draft", "scheduled", "failed"];
 
@@ -35,7 +36,7 @@ export function TargetCard({
   target: PostTarget;
   editable: boolean;
   saving: boolean;
-  onSave: (changes: { text?: string; scheduledAt?: string | null; options?: TikTokOptions }) => void;
+  onSave: (changes: { text?: string; scheduledAt?: string | null; options?: TikTokOptions | YouTubeOptions }) => void;
   media: MediaSummary;
   postMedia: MediaItem[];
   /** Audience time zone for suggested times. */
@@ -52,6 +53,9 @@ export function TargetCard({
   const [options, setOptions] = useState<TikTokOptions | undefined>(saved);
   const disclosure = useDisclosure();
   const tiktok = target.account.platform === "tiktok";
+  const youtube = target.account.platform === "youtube";
+  const [yt, setYt] = useState<YouTubeDraft | undefined>((target.options ?? undefined) as YouTubeDraft | undefined);
+  const ytReady = Boolean(yt?.privacy && typeof yt.madeForKids === "boolean");
   const [when, setWhen] = useState(target.scheduledAt ? toLocalInput(new Date(target.scheduledAt)) : "");
   const { account, metrics } = target;
   const takesMedia = useTakesMedia(account.platform);
@@ -84,8 +88,9 @@ export function TargetCard({
               onDisclose={(on) => disclosure.set(target.id, on)}
             />
           )}
+          {youtube && <YouTubeSettings account={account} value={yt} onChange={setYt} media={youtubeMedia(postMedia)} text={text} />}
           <div className="flex gap-2">
-            <Button size="sm" loading={saving} onClick={() => { onSave({ text, scheduledAt: when ? new Date(when).toISOString() : null, ...(tiktok && options?.mode && { options }) }); setEditing(false); }}>Save changes</Button>
+            <Button size="sm" loading={saving} onClick={() => { onSave({ text, scheduledAt: when ? new Date(when).toISOString() : null, ...(tiktok && options?.mode && { options }), ...(youtube && ytReady && { options: yt as YouTubeOptions }) }); setEditing(false); }}>Save changes</Button>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
           </div>
         </div>
@@ -94,6 +99,7 @@ export function TargetCard({
       )}
       {takesMedia && <MediaGallery files={filesFor(postMedia, account.platform)} platform={account.platform} className="mt-3" />}
       {tiktok && !editing && <p className="mt-3 text-xs text-muted-foreground">{describeTikTok(saved)}</p>}
+      {youtube && !editing && <p className="mt-3 text-xs text-muted-foreground">{describeYouTube(target.options as YouTubeDraft | null)}</p>}
       {tiktok && !editing && Boolean(saved?.collabInvitees?.length) && target.platformPostId && /^\d+$/.test(target.platformPostId) && (
         <CollabStatus accountId={account.id} itemId={target.platformPostId} />
       )}
@@ -124,9 +130,11 @@ export function TargetCard({
 
       {target.status === "published" && (
         <div className="mt-4 border-t border-border pt-4">
-          <dl className="grid grid-cols-4 gap-2 text-center">
+          <dl className={`grid gap-2 text-center ${youtube ? "grid-cols-3" : "grid-cols-4"}`}>
             {(tiktok
               ? ([["Views", metrics.views], ["Likes", metrics.likes], ["Comments", metrics.replies], ["Shares", metrics.reposts]] as const)
+              : youtube
+              ? ([["Views", metrics.views], ["Likes", metrics.likes], ["Comments", metrics.replies]] as const)
               : ([["Likes", metrics.likes], ["Reposts", metrics.reposts], ["Replies", metrics.replies], ["Quotes", metrics.quotes]] as const)
             ).map(([label, value]) => (
               <div key={label}>

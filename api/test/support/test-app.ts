@@ -73,6 +73,14 @@ export async function startTestApp(
       'instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement',
     INSTAGRAM_CONFIG_ID: '',
     META_GRAPH_API_VERSION: 'v24.0',
+    GOOGLE_CLIENT_ID: 'google-client-id',
+    GOOGLE_CLIENT_SECRET: 'google-client-secret',
+    YOUTUBE_REDIRECT_URI:
+      'https://abysocials.test/integrations/youtube/callback',
+    YOUTUBE_SCOPES:
+      'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+    GOOGLE_API_KEY: '',
+    GOOGLE_LOGIN_REDIRECT_URI: 'https://abysocials.test/auth/google/callback',
     // base64 {"apiKey":"sk_test_fake","appId":"testapp","regions":["sea1"]}
     UPLOADTHING_TOKEN:
       'eyJhcGlLZXkiOiAic2tfdGVzdF9mYWtlIiwgImFwcElkIjogInRlc3RhcHAiLCAicmVnaW9ucyI6IFsic2VhMSJdfQ==',

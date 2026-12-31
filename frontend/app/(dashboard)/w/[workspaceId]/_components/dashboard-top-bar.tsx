@@ -17,11 +17,11 @@ export function DashboardTopBar() {
         onClick={toggleSidebar}
         aria-label="Open menu"
         aria-controls="dashboard-sidebar"
-        className={cn("flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted md:hidden", focusRing)}
+        className={cn("flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted lg:hidden", focusRing)}
       >
         <LuMenu className="h-5 w-5" />
       </button>
-      <Image src="/logo.png" alt="Aby Socials" width={1024} height={1024} className="h-7 w-7 md:hidden" />
+      <Image src="/logo.png" alt="Aby Socials" width={1024} height={1024} className="h-7 w-7 lg:hidden" />
       <div className="flex-1" />
       {can("editor") && (
         <ButtonLink href={href("/create")} size="sm">

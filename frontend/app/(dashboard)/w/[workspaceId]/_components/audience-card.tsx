@@ -49,7 +49,7 @@ export function AudienceCard() {
             <Button variant="outline" loading={pending} disabled={!dirty} onClick={save}>Save audience</Button>
           </>
         ) : (
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="font-semibold text-foreground">Audience country</dt>
               <dd className="text-muted-foreground">{saved.country ? countryName(saved.country) : "Not set"}</dd>

@@ -162,7 +162,7 @@ export function LineChart({ dates, series, height = 220, area = false, label, fo
       </div>
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer select-none font-medium hover:text-foreground">View as table</summary>
-        <div className="mt-2 max-h-56 overflow-auto rounded-xl border border-border">
+        <div className="relative mt-2 max-h-56 overflow-auto overscroll-contain rounded-xl border border-border">
           <table className="w-full text-left tabular-nums">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-muted text-foreground">

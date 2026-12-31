@@ -104,18 +104,83 @@ export class SignUpResponseDto extends AuthResponseDto {
   @ApiProperty({ type: WorkspaceResponseDto }) workspace: WorkspaceResponseDto;
 }
 
+export class SignInMethodsDto {
+  @ApiProperty() password: boolean;
+  @ApiProperty() google: boolean;
+}
+
+export class GoogleStartResponseDto {
+  @ApiProperty({ description: 'Send the browser here' }) url: string;
+  @ApiProperty() state: string;
+  @ApiProperty({
+    description:
+      'Opaque. Keep it (an httpOnly cookie) and send it back with the code.',
+  })
+  transaction: string;
+}
+
+export class GoogleCallbackDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2048)
+  code: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(256)
+  state: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4096)
+  transaction: string;
+
+  @ApiPropertyOptional({ description: 'The `iss` Google sent back (RFC 9207)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  iss?: string;
+}
+
+export class GoogleSignInResponseDto extends AuthResponseDto {
+  @ApiPropertyOptional({
+    type: WorkspaceResponseDto,
+    nullable: true,
+    description: 'Set when this sign-in created the account',
+  })
+  workspace: WorkspaceResponseDto | null;
+}
+
+export class AuthOptionsDto {
+  @ApiProperty({ description: 'Whether Continue with Google is set up' })
+  google: boolean;
+}
+
 export class MeResponseDto {
   @ApiProperty({ type: UserResponseDto }) user: UserResponseDto;
+  @ApiProperty({ type: SignInMethodsDto }) signInMethods: SignInMethodsDto;
   @ApiProperty({ type: [WorkspaceResponseDto] })
   workspaces: WorkspaceResponseDto[];
 }
 
 export class DeleteAccountDto {
-  @ApiProperty({ description: 'Current password, to confirm' })
+  @ApiPropertyOptional({ description: 'Current password, to confirm' })
+  @IsOptional()
   @IsString({ message: 'Enter your password' })
   @MinLength(1, { message: 'Enter your password' })
   @MaxLength(PASSWORD_MAX, {
     message: `Use ${PASSWORD_MAX} characters or fewer for your password`,
   })
-  password: string;
+  password?: string;
+
+  @ApiPropertyOptional({
+    description: 'For accounts without a password: their email, to confirm',
+  })
+  @IsOptional()
+  @IsString({ message: 'Type your email address' })
+  @MaxLength(320, { message: 'Type your email address' })
+  email?: string;
 }

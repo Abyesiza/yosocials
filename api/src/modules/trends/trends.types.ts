@@ -1,5 +1,5 @@
 /** Where a trend came from. Only free, legitimate sources (no X trends, no scraping). */
-export type TrendSource = 'google_trends' | 'mastodon' | 'bluesky';
+export type TrendSource = 'google_trends' | 'youtube' | 'mastodon' | 'bluesky';
 
 export interface TrendNews {
   title: string;
@@ -9,10 +9,10 @@ export interface TrendNews {
 
 export interface TrendItem {
   source: TrendSource;
-  /** Country-level (google_trends), or platform-wide (mastodon, bluesky). */
+  /** Country-level (google_trends, youtube), or platform-wide (mastodon, bluesky). */
   scope: 'country' | 'global';
   term: string;
-  /** e.g. Google Trends' “2,000+” searches; null when the source has none. */
+  /** e.g. Google Trends' “2,000+” searches or a video's views; null when the source has none. */
   traffic: string | null;
   /** Where to read more about it. */
   url: string | null;

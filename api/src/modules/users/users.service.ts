@@ -40,7 +40,12 @@ export class UsersService {
   /** Creates a user inside the caller's transaction. */
   async create(
     manager: EntityManager,
-    input: { email: string; name: string; passwordHash: string },
+    input: {
+      email: string;
+      name: string;
+      passwordHash: string | null;
+      googleId?: string;
+    },
   ): Promise<User> {
     const email = normalizeEmail(input.email);
     if (await manager.existsBy(User, { email })) {
@@ -93,6 +98,29 @@ export class UsersService {
       await this.users.update(id, { name: changes.name });
     }
     return this.findByIdOrFail(id);
+  }
+
+  findByGoogleId(googleId: string): Promise<User | null> {
+    return this.users.findOneBy({ googleId });
+  }
+
+  /** How this user can log in, for the profile page. */
+  async signInMethods(
+    id: string,
+  ): Promise<{ password: boolean; google: boolean }> {
+    const row = await this.users
+      .createQueryBuilder('u')
+      .addSelect(['u.passwordHash', 'u.googleId'])
+      .where('u.id = :id', { id })
+      .getOne();
+    return {
+      password: Boolean(row?.passwordHash),
+      google: Boolean(row?.googleId),
+    };
+  }
+
+  async setGoogleId(id: string, googleId: string | null): Promise<void> {
+    await this.users.update(id, { googleId });
   }
 
   async setPasswordHash(id: string, passwordHash: string): Promise<void> {

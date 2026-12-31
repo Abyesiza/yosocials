@@ -26,7 +26,7 @@ export function AdminWorkspacesView() {
       <ErrorNote error={error} />
       {!data ? <RowsSkeleton /> : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="border-b border-border bg-muted/40 text-left text-xs font-medium text-muted-foreground">
                 <tr><th className="px-4 py-2.5">Workspace</th><th className="px-4 py-2.5">Owner</th><th className="px-4 py-2.5 text-right">Members</th><th className="px-4 py-2.5 text-right">Accounts</th><th className="px-4 py-2.5 text-right">Scheduled</th><th className="px-4 py-2.5 text-right">Published</th><th className="px-4 py-2.5">Created</th></tr>

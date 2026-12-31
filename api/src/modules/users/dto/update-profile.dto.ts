@@ -17,12 +17,15 @@ export class UpdateProfileDto {
 }
 
 export class ChangePasswordDto {
-  @ApiProperty()
+  @ApiPropertyOptional({
+    description: 'Leave out when the account has no password yet',
+  })
+  @IsOptional()
   @IsString({ message: 'Enter your current password' })
   @MaxLength(PASSWORD_MAX, {
     message: `Use ${PASSWORD_MAX} characters or fewer for your password`,
   })
-  currentPassword: string;
+  currentPassword?: string;
 
   @ApiProperty({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX })
   @IsString({

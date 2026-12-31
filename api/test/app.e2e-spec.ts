@@ -237,6 +237,7 @@ describe('Aby Socials API', () => {
       'telegram',
       'tiktok',
       'x',
+      'youtube',
     ]);
   });
 

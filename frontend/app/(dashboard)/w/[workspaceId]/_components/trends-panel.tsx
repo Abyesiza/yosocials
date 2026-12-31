@@ -13,17 +13,21 @@ const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 function traffic(item: TrendItem): string | null {
   if (!item.traffic) return null;
-  return item.source === "google_trends" ? `${item.traffic} searches` : `${item.traffic} posts in the last day`;
+  if (item.source === "google_trends") return `${item.traffic} searches`;
+  if (item.source === "youtube") return `${item.traffic} views`;
+  return `${item.traffic} posts in the last day`;
 }
 
-/** Trend lists, grouped: country-level Google Trends, then platform-wide Mastodon and Bluesky. */
+/** Trend lists, grouped: the country's Google searches and popular YouTube videos, then platform-wide Mastodon and Bluesky. */
 export function TrendGroups({ snapshot, onAdd, limit = 8 }: { snapshot: TrendSnapshot; onAdd?: (term: string) => void; limit?: number }) {
-  const local = snapshot.items.filter((i) => i.scope === "country");
+  const searches = snapshot.items.filter((i) => i.source === "google_trends");
+  const videos = snapshot.items.filter((i) => i.source === "youtube");
   const global = snapshot.items.filter((i) => i.scope === "global");
   const name = countryName(snapshot.country);
   return (
     <div className="space-y-5">
-      {local.length > 0 && <TrendList title={`In ${name} today (Google Trends)`} items={local.slice(0, limit)} onAdd={onAdd} />}
+      {searches.length > 0 && <TrendList title={`In ${name} today (Google Trends)`} items={searches.slice(0, limit)} onAdd={onAdd} />}
+      {videos.length > 0 && <TrendList title={`Popular on YouTube in ${name}`} note="Borrow the topic or format, not the title." items={videos.slice(0, limit)} onAdd={onAdd} />}
       {global.length > 0 && (
         <TrendList title="Across Mastodon and Bluesky" note="Platform-wide, not only your country." items={global.slice(0, limit)} onAdd={onAdd} />
       )}

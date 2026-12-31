@@ -6,7 +6,7 @@ import { LuCheck, LuEye, LuSparkles } from "react-icons/lu";
 import { Button, ButtonLink, Card, cn, EmptyState, ErrorNote, focusRing, PageHeader, StickyBar, StickyColumn, Textarea } from "@/app/components/ui";
 import { FormSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
-import type { Account, PlatformInfo, Post, PublishOutcome, TikTokOptions, VariantsResult } from "@/app/lib/api/types";
+import type { Account, PlatformInfo, Post, PublishOutcome, TikTokOptions, VariantsResult, YouTubeCreatorInfo } from "@/app/lib/api/types";
 import { graphemes, toLocalInput } from "@/app/lib/format";
 import { AccountPicker } from "./account-picker";
 import { MediaPicker, toMediaBody, type DraftMedia } from "./media-picker";
@@ -16,6 +16,7 @@ import { RoleGate } from "./role-gate";
 import { SuggestedTimes } from "./suggested-times";
 import { summarizeMedia, tiktokIssues, TikTokSettings, useDisclosure, type CreatorState } from "./tiktok-settings";
 import { WhenPicker, type When } from "./when-picker";
+import { youtubeIssues, youtubeMedia, YouTubeSettings, type YouTubeDraft } from "./youtube-settings";
 import { useWorkspace } from "./workspace-context";
 
 const isFuture = (local: string) => new Date(local).getTime() > Date.now();
@@ -49,6 +50,9 @@ function Composer() {
   const disclosure = useDisclosure();
   const [creators, setCreators] = useState<Record<string, CreatorState>>({});
   const reportCreator = useCallback((id: string, state: CreatorState) => setCreators((c) => ({ ...c, [id]: state })), []);
+  const [youtube, setYoutube] = useState<Record<string, YouTubeDraft>>({});
+  const [channels, setChannels] = useState<Record<string, YouTubeCreatorInfo | undefined>>({});
+  const reportChannel = useCallback((id: string, info: YouTubeCreatorInfo | undefined) => setChannels((c) => ({ ...c, [id]: info })), []);
   // The calendar links here with `?at=<ISO>` for the slot that was clicked.
   const at = useSearchParams().get("at");
   const preset = at && isFuture(at) ? new Date(at) : null;
@@ -75,9 +79,19 @@ function Composer() {
   const tooLong = chosen.some((a) => lengthFor(textFor(a), capOf.get(a.platform)) > (capOf.get(a.platform)?.maxTextLength ?? Infinity));
   const summary = summarizeMedia(media);
   const tiktokAccounts = chosen.filter((a) => a.platform === "tiktok");
-  // Drafts can be saved unfinished; posting and scheduling need every TikTok setting.
+  const youtubeAccounts = chosen.filter((a) => a.platform === "youtube");
+  const ytMedia = youtubeMedia(media);
+  // Drafts can be saved unfinished; posting and scheduling need every TikTok and YouTube setting.
   // Accounts on the same platform share reasons, so each shows once.
-  const blockers = when === "draft" ? [] : [...new Set(tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], creators[a.id], summary, disclosure.isOpen(a.id, tiktok[a.id]))))];
+  const blockers = when === "draft" ? [] : [...new Set([
+    ...tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], creators[a.id], summary, disclosure.isOpen(a.id, tiktok[a.id]))),
+    ...youtubeAccounts.flatMap((a) => youtubeIssues(youtube[a.id], ytMedia, textFor(a), channels[a.id])),
+  ])];
+  // The API only takes complete YouTube settings; an unfinished draft saves without them.
+  const ytOptions = (id: string) => {
+    const o = youtube[id];
+    return o?.privacy && typeof o.madeForKids === "boolean" ? o : undefined;
+  };
 
   async function run(kind: "submit" | "ai", task: () => Promise<void>) {
     setBusy(kind);
@@ -109,6 +123,7 @@ function Composer() {
             accountId: a.id,
             ...(overrides[a.id] !== undefined && overrides[a.id] !== body && { text: overrides[a.id] }),
             ...(tiktok[a.id]?.mode && { options: tiktok[a.id] }),
+            ...(a.platform === "youtube" && ytOptions(a.id) && { options: ytOptions(a.id) }),
           })),
         },
       });
@@ -120,7 +135,7 @@ function Composer() {
     <div>
       <PageHeader eyebrow="Compose" title="Create post" subtitle="Write once, then tune it for each platform." />
       {/* Steps take the width; the preview follows the page beside them, and the publish bar stays on screen. */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div>
           <Step n={1} title="Choose accounts" done={chosen.length > 0}>
             <AccountPicker accounts={accounts} selected={selected} onChange={setSelected} hideLabel />
@@ -128,7 +143,7 @@ function Composer() {
           <Step n={2} title="Write your post" done={Boolean(body.trim()) && !tooLong}>
             <Card className="p-4 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
               <Textarea aria-label="Post text" value={body} onChange={(e) => setBody(e.target.value)} placeholder="What do you want to share?" rows={8} maxLength={10_000} className="border-0 px-0 text-[15px] shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
-              <div className="flex items-center justify-between border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-3">
                 <Button variant="ghost" size="sm" onClick={draftWithAi} loading={busy === "ai"} disabled={!body.trim() || chosen.length === 0} className="text-primary hover:bg-accent">
                   <LuSparkles className="h-4 w-4" aria-hidden /> Write for each platform with AI
                 </Button>
@@ -136,7 +151,7 @@ function Composer() {
               </div>
             </Card>
           </Step>
-          <Step n={3} title="Add media" done={media.length > 0}>
+          <Step n={3} title={youtubeAccounts.length ? "Add media and video details" : "Add media"} done={media.length > 0}>
             <div className="space-y-4">
               <MediaPicker media={media} onChange={setMedia} platforms={chosenCaps} />
               {tiktokAccounts.map((a) => (
@@ -149,6 +164,17 @@ function Composer() {
                   disclose={disclosure.isOpen(a.id, tiktok[a.id])}
                   onDisclose={(on) => disclosure.set(a.id, on)}
                   onCreator={(state) => reportCreator(a.id, state)}
+                />
+              ))}
+              {youtubeAccounts.map((a) => (
+                <YouTubeSettings
+                  key={a.id}
+                  account={a}
+                  value={youtube[a.id]}
+                  onChange={(options) => setYoutube((y) => ({ ...y, [a.id]: options }))}
+                  media={ytMedia}
+                  text={textFor(a)}
+                  onInfo={(info) => reportChannel(a.id, info)}
                 />
               ))}
             </div>

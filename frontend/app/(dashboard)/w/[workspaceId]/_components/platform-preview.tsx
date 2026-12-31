@@ -56,7 +56,7 @@ export function PlatformPreview({
         <p className="mb-2 text-xs font-medium text-warning">{label} takes up to {cap.media.maxImages} photos in a post.</p>
       )}
       {cap?.media?.required && mediaCount === 0 && (
-        <p className="mb-2 text-xs font-medium text-warning">{label} needs a video or photos.</p>
+        <p className="mb-2 text-xs font-medium text-warning">{label} needs {cap.media.maxImages > 0 ? "a video or photos" : "a video"}.</p>
       )}
       {custom ? (
         <>

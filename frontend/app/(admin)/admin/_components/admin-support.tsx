@@ -36,7 +36,7 @@ export function AdminSupportView() {
         {FILTERS.map((f) => <Chip key={f} active={filter === f} onClick={() => { setFilter(f); setSelected(null); }}>{f === "all" ? "All" : f === "pending" ? "Waiting on them" : STATUS[f].label}</Chip>)}
       </div>
       <ErrorNote error={list.error ?? error} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <Card className="h-fit overflow-hidden">
           {!list.data ? <div className="p-4"><RowsSkeleton /></div> : list.data.items.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">No tickets here.</p>

@@ -50,7 +50,7 @@ export function AdminUsersView() {
       <ErrorNote error={error ?? actionError} />
       {!data ? <RowsSkeleton /> : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-border bg-muted/40 text-left text-xs font-medium text-muted-foreground">
                 <tr><th className="px-4 py-2.5">Person</th><th className="px-4 py-2.5">Role</th><th className="px-4 py-2.5">Workspaces</th><th className="px-4 py-2.5">Joined</th><th className="px-4 py-2.5">Last login</th><th className="px-4 py-2.5"><span className="sr-only">Actions</span></th></tr>

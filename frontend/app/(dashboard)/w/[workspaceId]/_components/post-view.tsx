@@ -94,8 +94,8 @@ export function PostView() {
     <div>
       <Link href={href()} className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"><LuArrowLeft className="h-4 w-4" aria-hidden /> Back to Home</Link>
       <PageHeader eyebrow={post.source === "agent" ? "Planned by AI" : "Post"} title={post.title ?? "Post"} subtitle={`Created ${dateTime(post.createdAt)}`} />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="grid content-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid content-start grid-cols-1 gap-4 lg:grid-cols-2">
           {(post.media.length > 0 || mediaEditable) && (
             <div className="lg:col-span-2">
               <MediaPicker media={post.media} onChange={saveMedia} platforms={platformCaps} disabled={!mediaEditable || busy === "media" || !caps} />

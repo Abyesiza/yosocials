@@ -1,6 +1,7 @@
 import { publicPageMetadata } from "@/app/lib/seo";
 import { Suspense } from "react";
 import { FormSkeleton } from "@/app/components/skeletons";
+import { googleLoginEnabled } from "@/app/lib/server/google-login";
 import { AuthForm } from "../auth-form";
 
 export const metadata = publicPageMetadata({
@@ -9,10 +10,11 @@ export const metadata = publicPageMetadata({
   path: "/signup",
 });
 
-export default function Page() {
+export default async function Page() {
+  const google = await googleLoginEnabled();
   return (
     <Suspense fallback={<FormSkeleton fields={4} />}>
-      <AuthForm mode="signup" />
+      <AuthForm mode="signup" google={google} />
     </Suspense>
   );
 }

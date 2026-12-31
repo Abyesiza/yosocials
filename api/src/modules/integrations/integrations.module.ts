@@ -22,6 +22,9 @@ import { InstagramProvider } from './providers/instagram/instagram.provider.js';
 import { XApi } from './providers/x/x-api.js';
 import { XMediaUploader } from './providers/x/x-media.js';
 import { XProvider } from './providers/x/x.provider.js';
+import { YouTubeApi } from './providers/youtube/youtube-api.js';
+import { YouTubeUploader } from './providers/youtube/youtube-upload.js';
+import { YouTubeProvider } from './providers/youtube/youtube.provider.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([ProviderSession])],
@@ -46,6 +49,9 @@ import { XProvider } from './providers/x/x.provider.js';
     LinkedInProvider,
     InstagramApi,
     InstagramProvider,
+    YouTubeApi,
+    YouTubeUploader,
+    YouTubeProvider,
     IntegrationsRegistry,
   ],
   exports: [
@@ -54,6 +60,7 @@ import { XProvider } from './providers/x/x.provider.js';
     TikTokCollab,
     TikTokMusic,
     TikTokProvider,
+    YouTubeApi,
   ],
 })
 export class IntegrationsModule {}

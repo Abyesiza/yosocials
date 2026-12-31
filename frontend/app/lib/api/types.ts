@@ -3,7 +3,7 @@
  * api/src/modules/*\/dto). Keep in sync when a DTO changes.
  */
 
-export type Platform = "bluesky" | "mastodon" | "telegram" | "discord" | "tiktok" | "x" | "linkedin" | "instagram";
+export type Platform = "bluesky" | "mastodon" | "telegram" | "discord" | "tiktok" | "x" | "linkedin" | "instagram" | "youtube";
 export type WorkspaceRole = "owner" | "admin" | "editor" | "viewer";
 export type AccountPersona = "individual" | "influencer" | "company";
 export type AccountStatus = "active" | "needs_reconnect";
@@ -39,8 +39,15 @@ export interface Workspace {
   createdAt: string;
 }
 
+export interface SignInMethods {
+  password: boolean;
+  google: boolean;
+}
+
 export interface Me {
   user: User;
+  /** How they can log in. Google-only accounts have no password until they set one. */
+  signInMethods: SignInMethods;
   workspaces: Workspace[];
 }
 
@@ -181,6 +188,28 @@ export interface TikTokOptions {
   music?: TikTokMusicChoice;
   /** Direct public video posts: up to 5 usernames, without the @. */
   collabInvitees?: string[];
+}
+
+export type YouTubePrivacy = "public" | "unlisted" | "private";
+
+/** How a video goes out on YouTube (the API's YouTubeOptionsDto). `madeForKids` has no default: YouTube asks every creator. */
+export interface YouTubeOptions {
+  title?: string;
+  privacy: YouTubePrivacy;
+  madeForKids?: boolean;
+  categoryId?: string;
+  tags?: string[];
+  notifySubscribers?: boolean;
+  alteredContent?: boolean;
+  paidPromotion?: boolean;
+}
+
+/** GET /accounts/:id/creator-info for a YouTube channel. */
+export interface YouTubeCreatorInfo {
+  channelTitle: string;
+  /** allowed: videos over 15 minutes; eligible: after verifying the channel. */
+  longUploads: "allowed" | "eligible" | "disallowed";
+  maxDurationSec: number;
 }
 
 export interface TikTokMusicChoice {
@@ -382,7 +411,7 @@ export interface MetricPoint {
   views: number | null;
 }
 
-export type TrendSource = "google_trends" | "mastodon" | "bluesky";
+export type TrendSource = "google_trends" | "youtube" | "mastodon" | "bluesky";
 
 export interface TrendNews {
   title: string;
@@ -392,10 +421,10 @@ export interface TrendNews {
 
 export interface TrendItem {
   source: TrendSource;
-  /** country: Google Trends for the country. global: platform-wide (Mastodon, Bluesky). */
+  /** country: Google Trends and YouTube’s popular videos for the country. global: platform-wide (Mastodon, Bluesky). */
   scope: "country" | "global";
   term: string;
-  /** Google: approximate searches ("2,000+"). Mastodon: posts in the latest day. Bluesky: null. */
+  /** Google: approximate searches ("2,000+"). YouTube: views. Mastodon: posts in the latest day. Bluesky: null. */
   traffic: string | null;
   url: string | null;
   news: TrendNews[];

@@ -89,7 +89,7 @@ function Planner() {
       <AudienceNudge />
       <PageHeader eyebrow="Planner" title="Plan with AI" subtitle="Describe your goal and AI drafts posts at the best times for each platform. Nothing is posted until you approve it." />
       {/* Inputs on the left, the plan you review on the right. */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
         <StickyColumn label="Plan settings" className="space-y-4">
           <div role="tablist" aria-label="How to plan" className="grid grid-cols-2 gap-1 rounded-full border border-border bg-card p-1 shadow-card">
             {([["plan", "New plan", LuSparkles], ["autopilot", "Autopilot", LuRefreshCw]] as const).map(([value, label, Icon]) => (

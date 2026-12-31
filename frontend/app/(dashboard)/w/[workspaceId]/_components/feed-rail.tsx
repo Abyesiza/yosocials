@@ -12,7 +12,8 @@ import { useWorkspace } from "./workspace-context";
 
 export function FeedRail() {
   return (
-    <StickyColumn label="What needs you" className="space-y-4">
+    // Beside the feed on wide screens, above it on tablets, after it on phones.
+    <StickyColumn label="What needs you" className="grid grid-cols-1 content-start items-start gap-4 md:order-first md:grid-cols-2 xl:order-none xl:grid-cols-1">
       <NeedsAttention />
       <AwaitingApproval />
       <UpNext />
@@ -34,8 +35,8 @@ function AwaitingApproval() {
           return (
             <li key={post.id}>
               <Link href={href(`/posts/${post.id}`)} className={cn("flex gap-3 px-4 py-2.5 hover:bg-muted", focusRing)}>
-                <span className="flex -space-x-1.5 pt-0.5">
-                  {post.targets.slice(0, 3).map((t) => <span key={t.id} className="rounded-full bg-card p-0.5 ring-1 ring-border"><PlatformIcon platform={t.account.platform} size={12} /></span>)}
+                <span className="flex shrink-0 -space-x-1.5 self-start pt-0.5">
+                  {post.targets.slice(0, 3).map((t) => <span key={t.id} className="grid place-items-center rounded-full bg-card p-0.5 ring-1 ring-border"><PlatformIcon platform={t.account.platform} size={12} /></span>)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 text-sm font-medium text-foreground">{post.title ?? first?.text ?? post.body}</span>

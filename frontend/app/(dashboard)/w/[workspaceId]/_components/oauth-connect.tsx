@@ -66,6 +66,19 @@ const SPECS: Partial<Record<Platform, OAuthSpec>> = {
     ],
     signInWith: "Facebook",
   },
+  youtube: {
+    intro: "Sign in with Google and choose your YouTube channel. Aby Socials never sees your Google password.",
+    permissions: [
+      "Read your channel’s name, picture and subscriber count, so you can tell which channel is connected and track its growth.",
+      "Upload videos you write or approve in Aby Socials to that channel, with the title, audience and visibility you choose. Nothing is posted without you.",
+      "Read the processing status, views, likes and comments of videos posted through Aby Socials.",
+    ],
+    notes: [
+      "Aby Socials doesn’t delete or edit your videos, comment, like, subscribe or read your watch history.",
+      "Videos over 15 minutes need a verified channel: youtube.com/verify.",
+      "By connecting, you agree to the YouTube Terms of Service. You can remove access at any time in your Google Account: Security → Your connections to third-party apps & services.",
+    ],
+  },
 };
 
 /** Connects a platform through its own sign-in page (OAuth) instead of pasted credentials. */

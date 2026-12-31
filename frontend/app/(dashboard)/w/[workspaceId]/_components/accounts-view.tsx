@@ -73,7 +73,7 @@ export function AccountsView() {
         <ErrorNote error={error} />
         {!accounts && !error && <RowsSkeleton rows={3} />}
         {accounts?.length === 0 && <EmptyState title="No accounts connected yet" body={admin ? "Choose a platform above to connect your first account." : "Ask a workspace admin to connect one."} />}
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
           {accounts?.map((a) => <AccountCard key={a.id} account={a} onChange={() => mutate()} />)}
         </div>
       </section>

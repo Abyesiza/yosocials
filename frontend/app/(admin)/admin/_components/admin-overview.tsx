@@ -58,7 +58,7 @@ export function AdminOverviewView() {
         <StatCard label="Open tickets" value={v(data?.tickets.open)} icon={<LuLifeBuoy />} note={data && `${compact(data.tickets.pending)} waiting on people`} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Visits" description="Page views and unique visitors per day, without cookies" icon={<LuEye />} />
           <div className="p-5">
@@ -80,7 +80,7 @@ export function AdminOverviewView() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader title="Sign-ups" description="New people per day" icon={<LuUserPlus />} />
           <div className="p-5">{data ? <LineChart area label="Sign-ups per day" dates={data.users.signups.map((d) => d.date)} series={[{ key: "signups", label: "Sign-ups", values: data.users.signups.map((d) => d.value) }]} height={180} /> : <Bone className="h-[180px] w-full" />}</div>
@@ -91,7 +91,7 @@ export function AdminOverviewView() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-4">
         <Card>
           <CardHeader title="Accounts by platform" icon={<LuLink2 />} />
           <MeterList empty="No accounts connected yet." rows={(data?.accounts.byPlatform ?? []).map((p) => ({ key: p.platform, value: p.active + p.needsReconnect, label: <span className="flex items-center gap-2"><PlatformIcon platform={p.platform} size={14} />{platformLabel(p.platform)}{p.needsReconnect > 0 && <span className="text-xs text-warning">{p.needsReconnect} to reconnect</span>}</span> }))} />

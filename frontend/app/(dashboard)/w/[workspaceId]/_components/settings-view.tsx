@@ -17,7 +17,7 @@ export function SettingsView() {
   return (
     <div>
       <PageHeader eyebrow="Workspace" title="Settings" subtitle={`${workspace.name} · your role: ${workspace.role}`} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <WorkspaceCard />
           <AudienceCard />

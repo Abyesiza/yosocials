@@ -25,7 +25,7 @@ export function SupportView() {
         subtitle="Ask us anything about Aby Socials. We usually reply within one working day."
         actions={!showForm && <Button onClick={() => { setComposing(true); setSelected(null); }}><LuPlus className="h-4 w-4" aria-hidden /> New question</Button>}
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <Card className="h-fit overflow-hidden">
           <CardHeader title="Your questions" icon={<LuLifeBuoy />} />
           {!list.data ? <div className="p-4"><RowsSkeleton rows={2} /></div> : list.data.items.length === 0 ? (
@@ -89,7 +89,7 @@ function NewTicket({ onCreated, onCancel }: { onCreated: (t: TicketDetail) => vo
     <Card>
       <CardHeader title="Ask a question" description="Tell us what happened and we’ll get back to you here." />
       <form onSubmit={submit} className="space-y-4 p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Subject"><Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} placeholder="My TikTok post is stuck" required /></Field>
           <Field label="What’s it about">
             <Select value={category} onChange={(e) => setCategory(e.target.value as TicketCategory)} required>
