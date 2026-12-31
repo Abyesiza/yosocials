@@ -103,6 +103,21 @@ export class EnvironmentVariables {
   @IsBoolean()
   GEMINI_SEARCH_GROUNDING = false;
 
+  /**
+   * Shared with the web app (same name there). When set, only the web app
+   * can record page views; unset, anyone can post to /api/visits.
+   */
+  @IsOptional()
+  @IsString()
+  VISITS_INGEST_KEY?: string;
+
+  /** The one account that can make or remove admins. Matched case-insensitively. */
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsString()
+  SUPER_ADMIN_EMAIL = 'abyesizajoel@gmail.com';
+
   /** TikTok app credentials from developers.tiktok.com. TikTok stays unavailable until all three are set. */
   @IsOptional()
   @IsString()
@@ -118,13 +133,12 @@ export class EnvironmentVariables {
   TIKTOK_REDIRECT_URI?: string;
 
   /**
-   * Comma-separated scopes; each must be added to the TikTok app. Add
-   * video.collab once TikTok approves it, to offer collab posts.
+   * Comma-separated scopes; each must be added to the TikTok app.
    * (discovery.cml.read is app-level and isn't requested from creators.)
    */
   @IsString()
   TIKTOK_SCOPES =
-    'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list';
+    'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list,video.collab';
 
   /**
    * Whether TikTok has audited the app for Direct Post (passed December 2026).

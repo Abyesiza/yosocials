@@ -9,6 +9,7 @@ import { api, useApi } from "@/app/lib/api/client";
 import type { Overview } from "@/app/lib/api/types";
 import { compact, timeAgo } from "@/app/lib/format";
 import { AudienceSection, useAudience } from "./audience";
+import { GrowthCharts } from "./growth-charts";
 import { useWorkspace } from "./workspace-context";
 
 const RANGES = [7, 30, 90] as const;
@@ -46,7 +47,10 @@ export function AnalyticsView() {
         {RANGES.map((r) => <Chip key={r} active={days === r} onClick={() => setDays(r)}>{r} days</Chip>)}
       </div>
       <ErrorNote error={error ?? refreshError} />
-      <div className="mb-8"><AudienceSection days={days} /></div>
+      <div className="mb-8 space-y-8">
+        <GrowthCharts days={days} />
+        <AudienceSection days={days} />
+      </div>
       {!data && !error && (
         <div className="space-y-8"><StatTilesSkeleton /><RowsSkeleton /></div>
       )}

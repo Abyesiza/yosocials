@@ -16,12 +16,16 @@ export type PostStatus =
   | "partially_published"
   | "failed";
 
+export type PlatformRole = "user" | "admin" | "super_admin";
+
 export interface User {
   id: string;
   email: string;
   name: string;
   lastSignInAt: string | null;
   createdAt: string;
+  /** What they can do across Aby Socials; super_admin comes from the server’s SUPER_ADMIN_EMAIL. */
+  platformRole: PlatformRole;
 }
 
 export interface Workspace {
@@ -495,4 +499,79 @@ export interface AudienceReport {
   days: number;
   totals: { followers: number; followersChange: number };
   accounts: AudienceAccount[];
+}
+
+export interface DayPoint {
+  date: string;
+  value: number;
+}
+
+export interface TrendPoint {
+  date: string;
+  posts: number;
+  engagement: number;
+  views: number;
+}
+
+export interface AdminOverview {
+  days: number;
+  users: { total: number; new: number; active: number; admins: number; signups: DayPoint[] };
+  workspaces: { total: number; new: number; withAccounts: number };
+  accounts: { total: number; needsReconnect: number; byPlatform: { platform: Platform; active: number; needsReconnect: number }[] };
+  posts: { scheduled: number; drafts: number; published: number; failed: number; publishedPerDay: DayPoint[] };
+  visits: {
+    views: number;
+    visitors: number;
+    perDay: { date: string; views: number; visitors: number }[];
+    topPages: { path: string; views: number }[];
+    referrers: { host: string; views: number }[];
+    countries: { country: string; views: number }[];
+    devices: { device: string; views: number }[];
+  };
+  tickets: { open: number; pending: number; total: number };
+  subscriptions: { available: false };
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  platformRole: PlatformRole;
+  workspaces: number;
+  createdAt: string;
+  lastSignInAt: string | null;
+}
+
+export interface AdminWorkspace {
+  id: string;
+  name: string;
+  createdAt: string;
+  owner: string | null;
+  members: number;
+  accounts: number;
+  scheduled: number;
+  published: number;
+}
+
+export interface Page<T> {
+  total: number;
+  items: T[];
+}
+
+export type TicketCategory = "account" | "publishing" | "billing" | "bug" | "feature" | "other";
+export type TicketStatus = "open" | "pending" | "resolved" | "closed";
+
+export interface TicketSummary {
+  id: string;
+  subject: string;
+  category: TicketCategory;
+  status: TicketStatus;
+  createdAt: string;
+  lastMessageAt: string;
+  messages: number;
+  user?: { id: string; email: string; name: string };
+}
+
+export interface TicketDetail extends TicketSummary {
+  thread: { id: string; body: string; fromStaff: boolean; author: string | null; createdAt: string }[];
 }

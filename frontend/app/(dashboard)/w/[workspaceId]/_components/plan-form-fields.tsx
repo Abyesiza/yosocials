@@ -115,7 +115,7 @@ export function PlanFormFields({
       )}
       {platforms.includes("tiktok") && (
         <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-          TikTok sounds: choose one from TikTok’s Commercial Music Library in the TikTok app.{" "}
+          TikTok sounds: when you set up a TikTok video, pick a trending sound from TikTok’s Commercial Music Library right in the composer.{" "}
           <a href={TIKTOK_SOUNDS} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">
             TikTok Creative Center<span className="sr-only"> (opens in a new tab)</span>
           </a>{" "}

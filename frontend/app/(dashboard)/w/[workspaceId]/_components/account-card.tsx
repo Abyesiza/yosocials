@@ -35,15 +35,15 @@ export function AccountCard({ account, onChange }: { account: Account; onChange:
   };
 
   return (
-    <Card className="flex flex-col p-5">
+    <Card className="flex flex-col p-4">
       <div className="flex items-center gap-3">
         <span className="relative">
-          <Avatar name={account.displayName} src={account.avatarUrl} size={48} />
+          <Avatar name={account.displayName} src={account.avatarUrl} size={40} />
           <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-card p-0.5"><PlatformIcon platform={account.platform} size={15} /></span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-foreground">{account.displayName}</p>
-          <p className="truncate text-sm text-muted-foreground">{account.handle} · {PERSONA[account.persona]}</p>
+          <p className="truncate text-sm font-semibold text-foreground">{account.displayName}</p>
+          <p className="truncate text-xs text-muted-foreground">{account.handle} · {PERSONA[account.persona]}</p>
           {account.profileUrl && (
             <a href={account.profileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline sm:min-h-0">
               View profile <LuExternalLink className="h-3 w-3" aria-hidden />
@@ -56,7 +56,7 @@ export function AccountCard({ account, onChange }: { account: Account; onChange:
       {account.status === "active" && <AccountAudience accountId={account.id} />}
       {account.platform === "tiktok" && account.status === "active" && <TikTokCollabEntry accountId={account.id} />}
       {can("admin") && (
-        <div className="mt-4 flex gap-2 border-t border-border pt-4">
+        <div className="mt-3 flex gap-2 border-t border-border pt-3">
           <Button size="sm" variant="outline" loading={busy === "verify"} onClick={() => run("verify", () => api(`${base}/accounts/${account.id}/verify`, { method: "POST" }))}>
             <LuRefreshCw className="h-3.5 w-3.5" aria-hidden /> Check connection
           </Button>

@@ -10,12 +10,23 @@ import { PhotoCoverPicker, VideoCoverPicker } from "./tiktok-cover-picker";
 import { TikTokMusicPicker } from "./tiktok-music-picker";
 import { useWorkspace } from "./workspace-context";
 
+// TikTok’s own words. A post has one audience; Everyone already includes followers and friends.
 const PRIVACY: Record<TikTokPrivacyLevel, string> = {
   PUBLIC_TO_EVERYONE: "Everyone",
-  MUTUAL_FOLLOW_FRIENDS: "Friends (followers you follow back)",
   FOLLOWER_OF_CREATOR: "Followers",
+  MUTUAL_FOLLOW_FRIENDS: "Friends",
   SELF_ONLY: "Only me",
 };
+
+const PRIVACY_HINT: Record<TikTokPrivacyLevel, string> = {
+  PUBLIC_TO_EVERYONE: "Anyone on TikTok, including your followers and friends. It can appear on the For You feed. Most creators post this way.",
+  FOLLOWER_OF_CREATOR: "Only people who follow this account.",
+  MUTUAL_FOLLOW_FRIENDS: "Only followers this account follows back.",
+  SELF_ONLY: "Only you. You can make it public later in the TikTok app.",
+};
+
+// Widest audience first, so the most common choice is the first one people see (still never preselected).
+const PRIVACY_ORDER: TikTokPrivacyLevel[] = ["PUBLIC_TO_EVERYONE", "FOLLOWER_OF_CREATOR", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"];
 
 const MUSIC_TERMS = "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en";
 const BRANDED_POLICY = "https://www.tiktok.com/legal/page/global/bc-policy/en";
@@ -142,10 +153,19 @@ export function TikTokSettings({ account, value, onChange, media, disclose, onDi
               This TikTok app isn’t audited, so direct posts are “Only me” and the TikTok account must be private (Settings and privacy → Privacy → Private account). To post publicly, send it to the TikTok inbox instead.
             </p>
           )}
-          <Field label="Who can see this post" hint={value?.collabInvitees?.length ? "Collab videos must be public: choose Everyone." : "These are the audiences this TikTok account allows. A private account can’t post to Everyone."}>
+          <Field
+            label="Who can see this post"
+            hint={value?.collabInvitees?.length && value.privacyLevel !== "PUBLIC_TO_EVERYONE"
+              ? "Collab videos must be public: choose Everyone."
+              : value?.privacyLevel
+                ? PRIVACY_HINT[value.privacyLevel]
+                : info && !info.privacyLevelOptions.includes("PUBLIC_TO_EVERYONE")
+                  ? "This TikTok account is private, so it can’t post to Everyone. Make it public in the TikTok app to reach everyone."
+                  : "Pick one. Everyone reaches the most people, including your followers and friends."}
+          >
             <Select value={value?.privacyLevel ?? ""} onChange={(e) => set({ privacyLevel: (e.target.value || undefined) as TikTokPrivacyLevel | undefined })} aria-invalid={!value?.privacyLevel}>
               <option value="" disabled>Choose who can see it</option>
-              {(info?.privacyLevelOptions ?? []).map((level) => {
+              {PRIVACY_ORDER.filter((l) => info?.privacyLevelOptions.includes(l)).map((level) => {
                 const blocked = level === "SELF_ONLY" && value?.brandedContent;
                 return (
                   <option key={level} value={level} disabled={blocked} title={blocked ? BRANDED_NOT_PRIVATE : undefined}>

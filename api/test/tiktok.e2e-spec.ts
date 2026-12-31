@@ -293,7 +293,7 @@ describe('TikTok', () => {
       response_type: 'code',
       redirect_uri: 'https://abysocials.test/integrations/tiktok/callback',
       scope:
-        'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list',
+        'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list,video.collab',
       state: res.body.state,
       disable_auto_auth: '1',
     });

@@ -15,7 +15,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ title, description, icon, action }: { title: string; description?: string; icon?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+    <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
         {icon && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
         <div className="min-w-0">

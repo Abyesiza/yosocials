@@ -60,7 +60,7 @@ function AccountTile({ a, days }: { a: AudienceAccount; days: number }) {
     l?.likes !== null && l?.likes !== undefined && `${compact(l.likes)} likes`,
   ].filter(Boolean);
   return (
-    <li className="rounded-2xl border border-border bg-card p-4 shadow-card">
+    <li className="rounded-2xl border border-border bg-card p-3.5 shadow-card">
       <div className="flex items-center gap-3">
         <span className="relative">
           <Avatar name={a.displayName} src={a.avatarUrl} size={32} />
@@ -129,7 +129,7 @@ export function AccountAudience({ accountId }: { accountId: string }) {
   const { data } = useAudience(30);
   const a = data?.accounts.find((x) => x.accountId === accountId);
   if (!a?.supported) return null;
-  if (!a.latest) return <p className="mt-4 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">Followers appear here after the first check.</p>;
+  if (!a.latest) return <p className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">Followers appear here after the first check.</p>;
   const items: [string, number | null][] = [
     [a.platform === "telegram" ? "Subscribers" : "Followers", a.latest.followers],
     [a.platform === "tiktok" ? "Videos" : "Posts", a.latest.posts],
@@ -137,11 +137,11 @@ export function AccountAudience({ accountId }: { accountId: string }) {
   ];
   const shown = items.filter(([, v]) => v !== null);
   return (
-    <div className="mt-4 rounded-xl bg-muted/50 p-3">
+    <div className="mt-3 rounded-xl bg-muted/50 px-3 py-2">
       <dl className="grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
         {shown.map(([label, value]) => (
           <div key={label}>
-            <dd className="text-base font-bold tabular-nums text-foreground">{compact(value)}</dd>
+            <dd className="text-sm font-bold tabular-nums text-foreground">{compact(value)}</dd>
             <dt className="text-xs text-muted-foreground">{label}</dt>
           </div>
         ))}

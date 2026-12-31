@@ -12,6 +12,8 @@ import {
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health.controller.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 import { AgentModule } from './modules/agent/agent.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -68,6 +70,8 @@ const AUDIENCE = 'yo-socials';
     FeedModule,
     AgentModule,
     TrendsModule,
+    SupportModule,
+    AdminModule,
     JobsModule,
   ],
   controllers: [HealthController],

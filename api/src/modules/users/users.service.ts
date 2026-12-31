@@ -5,16 +5,37 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import type { EnvironmentVariables } from '../../config/env.validation.js';
 import { User } from './entities/user.entity.js';
+import { PlatformRole } from './enums/platform-role.enum.js';
 
 export const normalizeEmail = (email: string): string =>
   email.trim().toLowerCase();
 
 @Injectable()
 export class UsersService {
+  private readonly superAdminEmail: string;
+
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
-  ) {}
+    config: ConfigService<EnvironmentVariables, true>,
+  ) {
+    this.superAdminEmail = normalizeEmail(
+      config.get('SUPER_ADMIN_EMAIL', { infer: true }),
+    );
+  }
+
+  /** Someone's platform role; the super admin is whoever owns SUPER_ADMIN_EMAIL. */
+  roleOf(user: Pick<User, 'email' | 'platformRole'>): PlatformRole {
+    if (
+      this.superAdminEmail &&
+      normalizeEmail(user.email) === this.superAdminEmail
+    ) {
+      return PlatformRole.SuperAdmin;
+    }
+    return user.platformRole ?? PlatformRole.User;
+  }
 
   /** Creates a user inside the caller's transaction. */
   async create(

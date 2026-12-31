@@ -10,7 +10,7 @@ import { useWorkspace } from "./workspace-context";
 export function DashboardTopBar() {
   const { href, can } = useWorkspace();
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border/70 bg-canvas/80 px-4 backdrop-blur-md md:px-8 xl:px-10">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border/70 bg-canvas/80 px-4 backdrop-blur-md md:px-6 xl:px-8">
       <button
         type="button"
         onClick={toggleSidebar}

@@ -53,8 +53,10 @@ export async function startTestApp(
     TIKTOK_CLIENT_SECRET: 'test-client-secret',
     TIKTOK_REDIRECT_URI: 'https://abysocials.test/integrations/tiktok/callback',
     TIKTOK_SCOPES:
-      'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list',
+      'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list,video.collab',
     TIKTOK_DIRECT_POST_AUDITED: 'true',
+    SUPER_ADMIN_EMAIL: 'boss@example.com',
+    VISITS_INGEST_KEY: 'visit-key',
     X_CLIENT_ID: 'x-client-id',
     X_CLIENT_SECRET: 'x-client-secret',
     X_REDIRECT_URI: 'https://abysocials.test/integrations/x/callback',

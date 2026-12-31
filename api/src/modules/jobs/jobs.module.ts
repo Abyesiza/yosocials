@@ -5,6 +5,7 @@ import {
   RequestMethod,
 } from '@nestjs/common';
 import { serve } from 'inngest/express';
+import { AdminModule } from '../admin/admin.module.js';
 import { AgentModule } from '../agent/agent.module.js';
 import { AnalyticsModule } from '../analytics/analytics.module.js';
 import { PublishingModule } from '../publishing/publishing.module.js';
@@ -17,7 +18,7 @@ import { JobQueue } from './job-queue.service.js';
  * answers before guards run). Not mounted when Inngest isn't set up.
  */
 @Module({
-  imports: [PublishingModule, AnalyticsModule, AgentModule],
+  imports: [PublishingModule, AnalyticsModule, AgentModule, AdminModule],
   providers: [JobFunctions],
 })
 export class JobsModule implements NestModule {

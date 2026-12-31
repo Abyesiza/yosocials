@@ -43,6 +43,18 @@ export class AnalyticsController {
     return this.analytics.overview(ws.workspaceId, query.days);
   }
 
+  @Get('trend')
+  @ApiOperation({
+    summary:
+      'Per day: posts published, and the engagement and views they collected',
+  })
+  trend(
+    @CurrentWorkspace() ws: WorkspaceContext,
+    @Query() query: OverviewQueryDto,
+  ) {
+    return this.analytics.trend(ws.workspaceId, query.days);
+  }
+
   @Get('audience')
   @ApiOperation({
     summary:

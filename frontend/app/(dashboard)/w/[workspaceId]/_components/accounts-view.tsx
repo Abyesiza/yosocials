@@ -38,9 +38,9 @@ export function AccountsView() {
       {connectError && <div className="mb-6"><ErrorNote error={connectError} /></div>}
 
       {admin && (
-        <section aria-labelledby="connect-heading" className="mb-10 space-y-4">
+        <section aria-labelledby="connect-heading" className="mb-8 space-y-3">
           <h2 id="connect-heading" className="text-sm font-semibold text-foreground">Connect an account</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 2xl:grid-cols-8">
             {(platforms ?? []).map((p) => (
               <button
                 key={p.platform}
@@ -48,14 +48,16 @@ export function AccountsView() {
                 onClick={() => setConnecting(connecting === p.platform ? null : p.platform)}
                 aria-pressed={connecting === p.platform}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-lg border bg-card px-3 py-5 text-sm font-semibold text-foreground shadow-sm transition-all hover:shadow-md active:scale-[0.98] motion-reduce:transform-none",
+                  "flex items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 text-left text-sm font-semibold text-foreground shadow-card transition-all hover:shadow-elevated active:scale-[0.98] motion-reduce:transform-none",
                   focusRing,
                   connecting === p.platform ? "border-primary ring-1 ring-primary" : "border-border",
                 )}
               >
-                <PlatformIcon platform={p.platform} size={26} />
-                {p.displayName}
-                <span className="text-[11px] font-normal text-muted-foreground">{p.supportsMetrics ? "Posts and analytics" : p.tracksAudience ? "Posts and subscribers" : "Posts only"}</span>
+                <PlatformIcon platform={p.platform} size={20} />
+                <span className="min-w-0">
+                  <span className="block truncate">{p.displayName}</span>
+                  <span className="block truncate text-[11px] font-normal text-muted-foreground">{p.supportsMetrics ? "Posts and analytics" : p.tracksAudience ? "Posts and subscribers" : "Posts only"}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -71,7 +73,7 @@ export function AccountsView() {
         <ErrorNote error={error} />
         {!accounts && !error && <RowsSkeleton rows={3} />}
         {accounts?.length === 0 && <EmptyState title="No accounts connected yet" body={admin ? "Choose a platform above to connect your first account." : "Ask a workspace admin to connect one."} />}
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {accounts?.map((a) => <AccountCard key={a.id} account={a} onChange={() => mutate()} />)}
         </div>
       </section>

@@ -3,6 +3,7 @@ import type { InngestFunction } from 'inngest';
 import { errorMessage } from '../../common/http/error-message.js';
 import { AnalyticsService } from '../analytics/analytics.service.js';
 import { AudienceService } from '../analytics/audience.service.js';
+import { VisitsService } from '../admin/visits.service.js';
 import {
   AutopilotService,
   failureNote,
@@ -54,6 +55,7 @@ export class JobFunctions {
     private readonly publishing: PublishingService,
     private readonly analytics: AnalyticsService,
     private readonly audience: AudienceService,
+    private readonly visits: VisitsService,
     private readonly autopilot: AutopilotService,
   ) {}
 
@@ -189,6 +191,17 @@ export class JobFunctions {
       },
     );
 
+    const pruneVisits = inngest.createFunction(
+      {
+        id: 'prune-page-views',
+        name: 'Delete page views older than 400 days',
+        triggers: [{ cron: '30 3 * * 0' }],
+        retries: 1,
+      },
+      async ({ step }) =>
+        step.run('prune', async () => ({ deleted: await this.visits.prune() })),
+    );
+
     const autopilotDaily = inngest.createFunction(
       {
         id: 'autopilot-daily',
@@ -256,6 +269,7 @@ export class JobFunctions {
       collectMetrics,
       collectAudience,
       audienceOnConnect,
+      pruneVisits,
       autopilotDaily,
       autopilotRun,
     ];

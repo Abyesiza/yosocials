@@ -7,6 +7,9 @@ import { RevokedTokenFamily } from '../modules/auth/entities/revoked-token-famil
 import { ProviderSession } from '../modules/integrations/entities/provider-session.entity.js';
 import { PostTarget } from '../modules/posts/entities/post-target.entity.js';
 import { Post } from '../modules/posts/entities/post.entity.js';
+import { PageView } from '../modules/admin/entities/page-view.entity.js';
+import { SupportMessage } from '../modules/support/entities/support-message.entity.js';
+import { SupportTicket } from '../modules/support/entities/support-ticket.entity.js';
 import { User } from '../modules/users/entities/user.entity.js';
 import { WorkspaceMember } from '../modules/workspaces/entities/workspace-member.entity.js';
 import { Workspace } from '../modules/workspaces/entities/workspace.entity.js';
@@ -25,4 +28,7 @@ export const ENTITIES = [
   AccountStatSnapshot,
   ProviderSession,
   Autopilot,
+  PageView,
+  SupportTicket,
+  SupportMessage,
 ];

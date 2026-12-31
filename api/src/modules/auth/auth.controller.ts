@@ -50,14 +50,17 @@ import {
 @ApiTooManyRequestsResponse({ description: 'Too many attempts; wait a minute' })
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly users: UsersService,
+  ) {}
 
   @Post('signup')
   @ApiCreatedResponse({ type: SignUpResponseDto })
   async signUp(@Body() dto: SignUpDto): Promise<SignUpResponseDto> {
     const { user, workspace, tokens } = await this.auth.signUp(dto);
     return {
-      user: UserResponseDto.from(user),
+      user: UserResponseDto.from(user, this.users.roleOf(user)),
       workspace: WorkspaceResponseDto.from(workspace, WorkspaceRole.Owner),
       tokens,
     };
@@ -69,7 +72,10 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Incorrect email or password' })
   async signIn(@Body() dto: SignInDto): Promise<AuthResponseDto> {
     const { user, tokens } = await this.auth.signIn(dto);
-    return { user: UserResponseDto.from(user), tokens };
+    return {
+      user: UserResponseDto.from(user, this.users.roleOf(user)),
+      tokens,
+    };
   }
 
   @Post('refresh')
@@ -117,7 +123,7 @@ export class MeController {
   async me(@CurrentUser() user: User): Promise<MeResponseDto> {
     const memberships = await this.workspaces.listForUser(user.id);
     return {
-      user: UserResponseDto.from(user),
+      user: UserResponseDto.from(user, this.users.roleOf(user)),
       workspaces: memberships.map((m) =>
         WorkspaceResponseDto.from(m.workspace, m.role),
       ),
@@ -130,7 +136,8 @@ export class MeController {
     @CurrentUser() user: User,
     @Body() dto: UpdateProfileDto,
   ): Promise<UserResponseDto> {
-    return UserResponseDto.from(await this.users.updateProfile(user.id, dto));
+    const updated = await this.users.updateProfile(user.id, dto);
+    return UserResponseDto.from(updated, this.users.roleOf(updated));
   }
 
   /** Signs out every device and returns fresh tokens for this one. */

@@ -179,6 +179,31 @@ export class AnalyticsService {
     return { days, totals, accounts: rows, topPosts: top };
   }
 
+  /**
+   * Per day of the period: posts published that day, and the engagement and
+   * views those posts have collected since. Days with nothing are zeros.
+   */
+  async trend(
+    workspaceId: string,
+    days: number,
+  ): Promise<
+    { date: string; posts: number; engagement: number; views: number }[]
+  > {
+    return this.targets.query(
+      `SELECT to_char(d, 'YYYY-MM-DD') AS date,
+              COUNT(t.id)::int AS posts,
+              COALESCE(SUM(${ENGAGEMENT_SQL}), 0)::int AS engagement,
+              COALESCE(SUM(t.views), 0)::int AS views
+         FROM generate_series(date_trunc('day', now() - make_interval(days => $2)), date_trunc('day', now()), interval '1 day') d
+         LEFT JOIN (
+           SELECT t.* FROM post_targets t JOIN social_accounts a ON a.id = t."accountId"
+            WHERE a."workspaceId" = $1 AND t.status = 'published'
+         ) t ON date_trunc('day', t."publishedAt") = d
+        GROUP BY d ORDER BY d`,
+      [workspaceId, days],
+    );
+  }
+
   private async collectForAccount(
     accountId: string,
     targets: PostTarget[],
