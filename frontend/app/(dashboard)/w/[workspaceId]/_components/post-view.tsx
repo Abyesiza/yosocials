@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
-import { Button, Card, CardHeader, EmptyState, ErrorNote, PageHeader, platformLabel, StatusBadge } from "@/app/components/ui";
+import { Button, Card, CardHeader, EmptyState, ErrorNote, PageHeader, platformLabel, StatusBadge, StickyColumn } from "@/app/components/ui";
 import { FeedSkeleton, PageHeaderSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { PlatformInfo, Post, PublishOutcome, RemoveTargetResult } from "@/app/lib/api/types";
@@ -120,7 +120,7 @@ export function PostView() {
             />
           ))}
         </div>
-        <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+        <StickyColumn label="Post status" className="space-y-4">
           <Card>
             <CardHeader title="Status" action={<StatusBadge status={post.status} />} />
             <div className="space-y-2 p-5">
@@ -137,7 +137,7 @@ export function PostView() {
               )}
             </div>
           </Card>
-        </aside>
+        </StickyColumn>
       </div>
     </div>
   );

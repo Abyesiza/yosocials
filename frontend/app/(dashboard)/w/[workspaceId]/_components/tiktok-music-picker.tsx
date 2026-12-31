@@ -111,7 +111,7 @@ export function TikTokMusicPicker({ value, onChange }: { value: TikTokMusicChoic
       {isLoading && !data && <p className="text-sm text-muted-foreground">Loading popular sounds…</p>}
 
       {tracks.length > 0 && (
-        <ol className={cn("max-h-96 space-y-1 overflow-y-auto pr-1", isLoading && "opacity-60")} aria-label="Popular sounds">
+        <ol className={cn("max-h-96 space-y-1 overflow-y-auto overscroll-contain pr-1", isLoading && "opacity-60")} aria-label="Popular sounds">
           {tracks.map((t) => <TrackRow key={t.id} track={t} chosen={value?.clipId} preview={preview} onChoose={choose} />)}
         </ol>
       )}

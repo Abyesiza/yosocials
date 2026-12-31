@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { LuCheck, LuEye, LuSparkles } from "react-icons/lu";
-import { Button, ButtonLink, Card, cn, EmptyState, ErrorNote, PageHeader, Textarea } from "@/app/components/ui";
+import { Button, ButtonLink, Card, cn, EmptyState, ErrorNote, focusRing, PageHeader, StickyBar, StickyColumn, Textarea } from "@/app/components/ui";
 import { FormSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Account, PlatformInfo, Post, PublishOutcome, TikTokOptions, VariantsResult } from "@/app/lib/api/types";
@@ -76,7 +76,8 @@ function Composer() {
   const summary = summarizeMedia(media);
   const tiktokAccounts = chosen.filter((a) => a.platform === "tiktok");
   // Drafts can be saved unfinished; posting and scheduling need every TikTok setting.
-  const blockers = when === "draft" ? [] : tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], creators[a.id], summary, disclosure.isOpen(a.id, tiktok[a.id])));
+  // Accounts on the same platform share reasons, so each shows once.
+  const blockers = when === "draft" ? [] : [...new Set(tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], creators[a.id], summary, disclosure.isOpen(a.id, tiktok[a.id]))))];
 
   async function run(kind: "submit" | "ai", task: () => Promise<void>) {
     setBusy(kind);
@@ -118,7 +119,7 @@ function Composer() {
   return (
     <div>
       <PageHeader eyebrow="Compose" title="Create post" subtitle="Write once, then tune it for each platform." />
-      {/* Steps take the width; the preview stays beside them, and the publish bar stays on screen. */}
+      {/* Steps take the width; the preview follows the page beside them, and the publish bar stays on screen. */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div>
           <Step n={1} title="Choose accounts" done={chosen.length > 0}>
@@ -159,30 +160,18 @@ function Composer() {
               )}
             </WhenPicker>
           </Step>
-              <Card className="sticky bottom-3 z-10 ml-12 space-y-3 p-4 shadow-elevated">
-                {blockers.length > 0 && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Before you can {when === "schedule" ? "schedule" : "publish"}</p>
-                    <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                      {blockers.map((b) => <li key={b} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />{b}</li>)}
-                    </ul>
-                  </div>
-                )}
-                <ErrorNote error={error} />
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* A wrapper, because disabled buttons don’t show a hover title; TikTok asks for one. */}
-                  <span title={blockers[0]} className="inline-block">
-                    <Button onClick={submit} loading={busy === "submit"} disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0} size="lg">
-                      {SUBMIT_LABEL[when]}
-                    </Button>
-                  </span>
-                  <p className="text-xs text-muted-foreground">
-                    {chosen.length === 0 ? "Choose at least one account." : `Goes to ${chosen.length} ${chosen.length === 1 ? "account" : "accounts"}.`}
-                  </p>
-                </div>
-              </Card>
+              <PublishBar
+                label={SUBMIT_LABEL[when]}
+                verb={when === "schedule" ? "schedule" : "publish"}
+                blockers={blockers}
+                error={error}
+                count={chosen.length}
+                busy={busy === "submit"}
+                disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0}
+                onSubmit={submit}
+              />
         </div>
-        <section aria-label="Preview per platform" className="scrollbar-none space-y-3 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
+        <StickyColumn label="Preview per platform" className="space-y-3">
           <div>
             <h2 className="text-[15px] font-semibold tracking-tight text-foreground">Preview</h2>
             <p className="text-xs text-muted-foreground">How your post looks on each platform. Customise any version.</p>
@@ -202,9 +191,49 @@ function Composer() {
               onChange={(text) => setOverrides((o) => ({ ...o, [a.id]: text }))}
             />
           ))}
-        </section>
+        </StickyColumn>
       </div>
     </div>
+  );
+}
+
+type PublishBarProps = { label: string; verb: string; blockers: string[]; error: unknown; count: number; busy: boolean; disabled: boolean; onSubmit: () => void };
+
+/** The one action of the page: a compact bar that stays on screen, with what's still missing a tap away. */
+function PublishBar({ label, verb, blockers, error, count, busy, disabled, onSubmit }: PublishBarProps) {
+  const [open, setOpen] = useState(false);
+  const more = blockers.length - 1;
+  return (
+    <StickyBar className="p-3 md:ml-12">
+      <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none", open && more > 0 ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+        <ul id="publish-blockers" className="space-y-1.5 overflow-hidden px-1 text-sm text-muted-foreground">
+          {blockers.map((b) => <li key={b} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />{b}</li>)}
+          <li aria-hidden className="h-1.5" />
+        </ul>
+      </div>
+      <ErrorNote error={error} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* A wrapper, because disabled buttons don’t show a hover title; TikTok asks for one. */}
+        <span title={blockers[0]} className="inline-block">
+          <Button onClick={onSubmit} loading={busy} disabled={disabled} size="lg">{label}</Button>
+        </span>
+        <div className="min-w-0 flex-1 text-sm">
+          {blockers.length === 0 ? (
+            <p className="text-muted-foreground">{count === 0 ? "Choose at least one account." : `Goes to ${count} ${count === 1 ? "account" : "accounts"}.`}</p>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+              <span className="font-medium text-foreground">Before you can {verb}:</span>
+              {!open && <span>{blockers[0]}</span>}
+              {more > 0 && (
+                <button type="button" aria-expanded={open} aria-controls="publish-blockers" onClick={() => setOpen((o) => !o)} className={cn("rounded font-medium text-primary hover:underline", focusRing)}>
+                  {open ? "Show less" : `${more} more`}
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+      </div>
+    </StickyBar>
   );
 }
 

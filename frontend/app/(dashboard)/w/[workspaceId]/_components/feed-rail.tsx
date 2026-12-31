@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { LuCalendarClock, LuClipboardCheck, LuTriangleAlert } from "react-icons/lu";
-import { Avatar, Card, CardHeader, cn, focusRing, PlatformIcon } from "@/app/components/ui";
+import { Avatar, Card, CardHeader, cn, focusRing, PlatformIcon, StickyColumn } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { useApi } from "@/app/lib/api/client";
 import type { FeedItem, Paginated, Post } from "@/app/lib/api/types";
@@ -12,12 +12,11 @@ import { useWorkspace } from "./workspace-context";
 
 export function FeedRail() {
   return (
-    // Sticky beside the feed, scrolling on its own when it's taller than the screen.
-    <aside aria-label="What needs you" className="scrollbar-none space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
+    <StickyColumn label="What needs you" className="space-y-4">
       <NeedsAttention />
       <AwaitingApproval />
       <UpNext />
-    </aside>
+    </StickyColumn>
   );
 }
 

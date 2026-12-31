@@ -38,7 +38,7 @@ export function DashboardSidebar() {
       <aside
         id="dashboard-sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto scrollbar-none border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto overscroll-contain scrollbar-none border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >

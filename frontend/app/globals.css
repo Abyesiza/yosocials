@@ -207,6 +207,14 @@ body {
 }
 html {
   scrollbar-width: none;
+  /* Keeps focused fields clear of the sticky header and the publish bar. */
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 7rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 html::-webkit-scrollbar {
   display: none;
