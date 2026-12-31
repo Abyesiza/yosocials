@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { LuCalendarClock, LuTriangleAlert } from "react-icons/lu";
+import { LuCalendarClock, LuClipboardCheck, LuTriangleAlert } from "react-icons/lu";
 import { Avatar, Card, CardHeader, cn, focusRing, PlatformIcon } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { useApi } from "@/app/lib/api/client";
@@ -12,10 +12,45 @@ import { useWorkspace } from "./workspace-context";
 
 export function FeedRail() {
   return (
-    <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
+    // Sticky beside the feed, scrolling on its own when it's taller than the screen.
+    <aside aria-label="What needs you" className="scrollbar-none space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
       <NeedsAttention />
+      <AwaitingApproval />
       <UpNext />
     </aside>
+  );
+}
+
+/** Drafts (autopilot's included) that only go out once someone approves them. Hidden when there are none. */
+function AwaitingApproval() {
+  const { base, href, can } = useWorkspace();
+  const { data } = useApi<Paginated<Post>>(`${base}/posts?status=draft&limit=4`);
+  if (!data || data.total === 0) return null;
+  return (
+    <Card>
+      <CardHeader title="Waiting for approval" description="Drafts don’t go out until you approve them" icon={<LuClipboardCheck />} action={<span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-foreground">{data.total}</span>} />
+      <ul className="divide-y divide-border">
+        {data.items.map((post) => {
+          const first = post.targets[0];
+          return (
+            <li key={post.id}>
+              <Link href={href(`/posts/${post.id}`)} className={cn("flex gap-3 px-4 py-2.5 hover:bg-muted", focusRing)}>
+                <span className="flex -space-x-1.5 pt-0.5">
+                  {post.targets.slice(0, 3).map((t) => <span key={t.id} className="rounded-full bg-card p-0.5 ring-1 ring-border"><PlatformIcon platform={t.account.platform} size={12} /></span>)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-1 text-sm font-medium text-foreground">{post.title ?? first?.text ?? post.body}</span>
+                  <span className="block text-xs text-muted-foreground">{first?.scheduledAt ? `Suggested ${dateTime(first.scheduledAt)}` : "No time yet"}{post.source === "agent" && " · Planned by AI"}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {can("editor") && data.total > data.items.length && (
+        <Link href={href("/calendar")} className="block border-t border-border px-4 py-2.5 text-xs font-semibold text-primary hover:underline">Review all {data.total} drafts on the calendar</Link>
+      )}
+    </Card>
   );
 }
 
@@ -31,7 +66,7 @@ function NeedsAttention() {
       <ul className="divide-y divide-border">
         {rows.slice(0, 5).map(({ post, target }) => (
           <li key={target.id}>
-            <Link href={href(`/posts/${post.id}`)} className={cn("flex gap-3 px-5 py-3 hover:bg-muted", focusRing)}>
+            <Link href={href(`/posts/${post.id}`)} className={cn("flex gap-3 px-4 py-2.5 hover:bg-muted", focusRing)}>
               <Avatar name={target.account.displayName} src={target.account.avatarUrl} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -65,7 +100,7 @@ function UpNext() {
       <ul className="divide-y divide-border">
         {upcoming.map((i) => (
           <li key={i.id}>
-            <Link href={href(`/posts/${i.postId}`)} className={cn("flex gap-3 px-5 py-3 hover:bg-muted", focusRing)}>
+            <Link href={href(`/posts/${i.postId}`)} className={cn("flex gap-3 px-4 py-2.5 hover:bg-muted", focusRing)}>
               <Avatar name={i.account.displayName} src={i.account.avatarUrl} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">

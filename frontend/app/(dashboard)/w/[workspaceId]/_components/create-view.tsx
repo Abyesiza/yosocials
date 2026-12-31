@@ -118,7 +118,8 @@ function Composer() {
   return (
     <div>
       <PageHeader eyebrow="Compose" title="Create post" subtitle="Write once, then tune it for each platform." />
-      <div className="grid gap-8 xl:grid-cols-2">
+      {/* Steps take the width; the preview stays beside them, and the publish bar stays on screen. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div>
           <Step n={1} title="Choose accounts" done={chosen.length > 0}>
             <AccountPicker accounts={accounts} selected={selected} onChange={setSelected} hideLabel />
@@ -157,31 +158,31 @@ function Composer() {
                 <SuggestedTimes accounts={chosen} caps={chosenCaps} zone={zone} selected={isoOf(scheduledAt)} onPick={(iso) => setScheduledAt(toLocalInput(new Date(iso)))} />
               )}
             </WhenPicker>
-            <Card className="mt-6 space-y-4 p-4">
-              {blockers.length > 0 && (
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Before you can {when === "schedule" ? "schedule" : "publish"}</p>
-                  <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    {blockers.map((b) => <li key={b} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />{b}</li>)}
-                  </ul>
-                </div>
-              )}
-              <ErrorNote error={error} />
-              <div className="flex flex-wrap items-center gap-3">
-                {/* A wrapper, because disabled buttons don’t show a hover title; TikTok asks for one. */}
-                <span title={blockers[0]} className="inline-block">
-                  <Button onClick={submit} loading={busy === "submit"} disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0} size="lg">
-                    {SUBMIT_LABEL[when]}
-                  </Button>
-                </span>
-                <p className="text-xs text-muted-foreground">
-                  {chosen.length === 0 ? "Choose at least one account." : `Goes to ${chosen.length} ${chosen.length === 1 ? "account" : "accounts"}.`}
-                </p>
-              </div>
-            </Card>
           </Step>
+              <Card className="sticky bottom-3 z-10 ml-12 space-y-3 p-4 shadow-elevated">
+                {blockers.length > 0 && (
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Before you can {when === "schedule" ? "schedule" : "publish"}</p>
+                    <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+                      {blockers.map((b) => <li key={b} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />{b}</li>)}
+                    </ul>
+                  </div>
+                )}
+                <ErrorNote error={error} />
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* A wrapper, because disabled buttons don’t show a hover title; TikTok asks for one. */}
+                  <span title={blockers[0]} className="inline-block">
+                    <Button onClick={submit} loading={busy === "submit"} disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0} size="lg">
+                      {SUBMIT_LABEL[when]}
+                    </Button>
+                  </span>
+                  <p className="text-xs text-muted-foreground">
+                    {chosen.length === 0 ? "Choose at least one account." : `Goes to ${chosen.length} ${chosen.length === 1 ? "account" : "accounts"}.`}
+                  </p>
+                </div>
+              </Card>
         </div>
-        <section aria-label="Preview per platform" className="space-y-3 xl:sticky xl:top-24 xl:self-start">
+        <section aria-label="Preview per platform" className="scrollbar-none space-y-3 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
           <div>
             <h2 className="text-[15px] font-semibold tracking-tight text-foreground">Preview</h2>
             <p className="text-xs text-muted-foreground">How your post looks on each platform. Customise any version.</p>

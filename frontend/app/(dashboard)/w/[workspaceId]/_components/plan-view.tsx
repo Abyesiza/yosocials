@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { LuSparkles } from "react-icons/lu";
-import { Button, ButtonLink, Card, CardHeader, EmptyState, PageHeader } from "@/app/components/ui";
+import { LuRefreshCw, LuSparkles } from "react-icons/lu";
+import { Button, ButtonLink, Card, CardHeader, cn, EmptyState, focusRing, PageHeader } from "@/app/components/ui";
 import { FormSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Account, AgentCapabilities, PlanResult, PlatformInfo } from "@/app/lib/api/types";
@@ -42,6 +42,7 @@ function Planner() {
   });
   const [toggles, setToggles] = useState<PlanToggles>({ useTrends: true, searchWeb: false });
   const [result, setResult] = useState<PlanResult | null>(null);
+  const [mode, setMode] = useState<"plan" | "autopilot">("plan");
 
   const form = useForm<z.input<typeof planSchema>, unknown, z.output<typeof planSchema>>({
     resolver: zodResolver(planSchema),
@@ -87,34 +88,47 @@ function Planner() {
     <div>
       <AudienceNudge />
       <PageHeader eyebrow="Planner" title="Plan with AI" subtitle="Describe your goal and AI drafts posts at the best times for each platform. Nothing is posted until you approve it." />
-      <div className="grid gap-8 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="grid content-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
-          <Card className="h-fit">
-            <CardHeader title="New plan" description="Tell AI what you want to achieve" icon={<LuSparkles />} />
-            <form onSubmit={onSubmit} noValidate className="space-y-5 p-6">
-              <PlanFormFields
-                form={form}
-                accounts={accounts}
-                caps={caps ?? []}
-                chosen={chosen}
-                onChosen={setSelected}
-                audience={audience}
-                onAudience={setAudience}
-                toggles={toggles}
-                onToggles={setToggles}
-                canSearchWeb={Boolean(ai?.searchWeb)}
-              />
-              <FormError form={form} />
-              <Button type="submit" size="lg" loading={isSubmitting} disabled={chosen.length === 0}>
-                <LuSparkles className="h-4 w-4" aria-hidden /> {isSubmitting ? "Planning…" : "Plan my posts"}
-              </Button>
-            </form>
-          </Card>
-          <AutopilotCard accounts={accounts} />
-          <TrendsPanel country={audience.country} onAdd={addToBrief} />
+      {/* Inputs on the left (sticky on wide screens), the plan you review on the right. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+        <div className="scrollbar-none space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
+          <div role="tablist" aria-label="How to plan" className="grid grid-cols-2 gap-1 rounded-full border border-border bg-card p-1 shadow-card">
+            {([["plan", "New plan", LuSparkles], ["autopilot", "Autopilot", LuRefreshCw]] as const).map(([value, label, Icon]) => (
+              <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => setMode(value)} className={cn("flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors", focusRing, mode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                <Icon className="h-4 w-4" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+          {mode === "plan" ? (
+            <Card>
+              <CardHeader title="New plan" description="Tell AI what you want to achieve" icon={<LuSparkles />} />
+              <form onSubmit={onSubmit} noValidate className="space-y-5 p-5">
+                <PlanFormFields
+                  form={form}
+                  accounts={accounts}
+                  caps={caps ?? []}
+                  chosen={chosen}
+                  onChosen={setSelected}
+                  audience={audience}
+                  onAudience={setAudience}
+                  toggles={toggles}
+                  onToggles={setToggles}
+                  canSearchWeb={Boolean(ai?.searchWeb)}
+                />
+                <FormError form={form} />
+                <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-border bg-card/95 px-5 py-4 backdrop-blur">
+                  <Button type="submit" size="lg" loading={isSubmitting} disabled={chosen.length === 0} className="w-full">
+                    <LuSparkles className="h-4 w-4" aria-hidden /> {isSubmitting ? "Planning…" : "Plan my posts"}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          ) : (
+            <AutopilotCard accounts={accounts} />
+          )}
         </div>
-        <section aria-label="Your plan">
+        <section aria-label="Your plan" className="min-w-0 space-y-6">
           <PlanResults result={result} caps={caps ?? []} onPosts={(update) => setResult((r) => (r ? { ...r, posts: update(r.posts) } : r))} />
+          <TrendsPanel country={audience.country} onAdd={(t) => { addToBrief(t); setMode("plan"); }} />
         </section>
       </div>
     </div>

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { LuMenu, LuPlus } from "react-icons/lu";
 import { ProfileMenu } from "@/app/components/profile-menu";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { ButtonLink, cn, focusRing } from "@/app/components/ui";
 import { toggleSidebar } from "./nav";
 import { useWorkspace } from "./workspace-context";
@@ -27,6 +28,7 @@ export function DashboardTopBar() {
           <LuPlus className="h-4 w-4" aria-hidden /> Create post
         </ButtonLink>
       )}
+      <ThemeToggle />
       <ProfileMenu />
     </header>
   );

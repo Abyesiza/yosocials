@@ -7,7 +7,7 @@ import { LuLayoutDashboard, LuLifeBuoy, LuLogOut, LuMonitor, LuMoon, LuShieldChe
 import { authCall, useApi } from "@/app/lib/api/client";
 import type { Me } from "@/app/lib/api/types";
 import { useDismiss } from "@/app/lib/hooks/use-dismiss";
-import { applyTheme, readTheme, type ThemePreference } from "@/app/lib/theme";
+import { readTheme, setTheme as saveTheme, type ThemePreference } from "@/app/lib/theme";
 import { Avatar, cn, focusRing } from "./ui";
 
 const THEMES: { value: ThemePreference; label: string; Icon: typeof LuSun }[] = [
@@ -22,7 +22,7 @@ export function ProfileMenu() {
   const inAdmin = usePathname().startsWith("/admin");
   const admin = me?.user.platformRole === "admin" || me?.user.platformRole === "super_admin";
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemePreference>("light");
+  const [theme, setTheme] = useState<ThemePreference>("system");
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
 
@@ -76,7 +76,7 @@ export function ProfileMenu() {
                 type="button"
                 aria-pressed={theme === value}
                 onClick={() => {
-                  applyTheme(value);
+                  saveTheme(value);
                   setTheme(value);
                 }}
                 className={cn(

@@ -75,7 +75,7 @@ export function AdminOverviewView() {
           <div className="space-y-2 p-5 text-sm">
             <p className="font-medium text-foreground">Billing isn’t set up yet.</p>
             <p className="text-muted-foreground">Everyone is on the free plan. Plans, payments and subscriber numbers appear here once billing is added.</p>
-            {data && <p className="pt-2 text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{compact(data.workspaces.total)}</span> workspaces, {compact(data.workspaces.withAccounts)} with a connected account, {compact(data.workspaces.new)} new in {days} days.</p>}
+            {data && <p className="pt-2 text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{compact(data.workspaces.total)}</span> {data.workspaces.total === 1 ? "workspace" : "workspaces"}, {compact(data.workspaces.withAccounts)} with a connected account, {compact(data.workspaces.new)} new in {days} days.</p>}
           </div>
         </Card>
       </div>

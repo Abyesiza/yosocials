@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWRInfinite from "swr/infinite";
-import { LuHeart, LuPlus, LuSend, LuSparkles, LuTrendingUp, LuUsers } from "react-icons/lu";
+import { LuCalendarDays, LuHeart, LuSend, LuSparkles, LuTrendingUp, LuUsers } from "react-icons/lu";
 import { Button, ButtonLink, EmptyState, ErrorNote, PageHeader, StatCard } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { FeedSkeleton } from "@/app/components/skeletons";
@@ -46,12 +46,12 @@ export function FeedView() {
         actions={can("editor") && (
           <>
             <ButtonLink href={href("/plan")} variant="outline"><LuSparkles className="h-4 w-4" aria-hidden /> Plan with AI</ButtonLink>
-            <ButtonLink href={href("/create")}><LuPlus className="h-4 w-4" aria-hidden /> Create post</ButtonLink>
+            <ButtonLink href={href("/calendar")} variant="outline" className="hidden sm:inline-flex"><LuCalendarDays className="h-4 w-4" aria-hidden /> Calendar</ButtonLink>
           </>
         )}
       />
       <WeekStats />
-      <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
       <section aria-labelledby="published-heading" className="min-w-0">
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
@@ -63,7 +63,7 @@ export function FeedView() {
         <ErrorNote error={feed.error} />
         {!feed.data && !feed.error && <FeedSkeleton />}
         {feed.data && items.length === 0 && <EmptyFeed hasAccounts={Boolean(accounts?.length)} canCreate={can("editor")} canConnect={can("admin")} href={href} />}
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {items.map((item) => (
             <PostCard key={item.id} item={item} />
           ))}

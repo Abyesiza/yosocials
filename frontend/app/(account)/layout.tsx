@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ProfileMenu } from "@/app/components/profile-menu";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { PRIVATE_METADATA } from "@/app/lib/seo";
 
 export const metadata = PRIVATE_METADATA;
@@ -13,7 +14,10 @@ export default function AccountLayout({ children }: LayoutProps<"/">) {
           <Image src="/logo.png" alt="" width={1024} height={1024} className="h-8 w-8" />
           <span className="text-lg font-bold tracking-tight text-foreground">Aby Socials</span>
         </Link>
-        <ProfileMenu />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <ProfileMenu />
+        </div>
       </header>
       <main className="flex-1 px-4 py-8 md:px-8 xl:px-10">{children}</main>
     </div>
