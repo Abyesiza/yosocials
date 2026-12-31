@@ -58,7 +58,7 @@ export async function api<T>(
   return body as T;
 }
 
-export async function authCall<T>(action: "signin" | "signup" | "signout", body?: unknown) {
+export async function authCall<T>(action: "signin" | "signup" | "signout" | "google-confirm", body?: unknown) {
   const res = await fetch(`/bff/auth/${action}`, {
     method: "POST",
     headers: { "content-type": "application/json" },

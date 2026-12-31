@@ -23,6 +23,33 @@ export interface GoogleCookie {
   link: boolean;
 }
 
+/** Holds the sealed Google account while its owner confirms the password of the account using that email. */
+export const GOOGLE_CONFIRM_COOKIE = "ys_google_confirm";
+export const GOOGLE_CONFIRM_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: 10 * 60,
+};
+
+export interface GoogleConfirmCookie {
+  ticket: string;
+  email: string;
+  next: string;
+}
+
+export function readGoogleConfirm(value: string | undefined): GoogleConfirmCookie | null {
+  try {
+    const v = JSON.parse(value ?? "") as Partial<GoogleConfirmCookie>;
+    return typeof v.ticket === "string" && typeof v.email === "string"
+      ? { ticket: v.ticket, email: v.email, next: safeNext(v.next ?? null, "/dashboard") }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 // Only follow same-site relative paths, so ?next= can't send people elsewhere.
 export const safeNext = (next: string | null, fallback: string) =>
   next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;

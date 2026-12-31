@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -12,6 +13,7 @@ import {
 import { CurrentUser, Public } from '@nestjs/authentication';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -31,13 +33,15 @@ import { WorkspaceResponseDto } from '../workspaces/dto/workspace.dto.js';
 import { WorkspaceRole } from '../workspaces/enums/workspace-role.enum.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { AccountDeletionService } from './account-deletion.service.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, type GoogleSession } from './auth.service.js';
 import {
   AuthOptionsDto,
   AuthResponseDto,
   AuthTokensDto,
   DeleteAccountDto,
   GoogleCallbackDto,
+  GoogleConfirmDto,
+  GoogleConfirmPasswordDto,
   GoogleSignInResponseDto,
   GoogleStartResponseDto,
   MeResponseDto,
@@ -80,12 +84,44 @@ export class AuthController {
   @Post('google/callback')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: GoogleSignInResponseDto })
+  @ApiConflictResponse({
+    type: GoogleConfirmPasswordDto,
+    description: 'A password account uses this email; confirm its password',
+  })
   async googleCallback(
     @Body() dto: GoogleCallbackDto,
   ): Promise<GoogleSignInResponseDto> {
     const identity = await this.google.finish(dto);
-    const { user, workspace, tokens } =
-      await this.auth.signInWithGoogle(identity);
+    const result = await this.auth.signInWithGoogle(identity);
+    if (result.kind === 'confirmPassword') {
+      const body: GoogleConfirmPasswordDto = {
+        code: 'GOOGLE_CONFIRM_PASSWORD',
+        message:
+          'You already have an Aby Socials account with this email. Enter its password once to add Google to it.',
+        email: result.user.email,
+        ticket: this.google.sealLink(result.user.id, identity.subject),
+      };
+      throw new ConflictException(body);
+    }
+    return this.googleResponse(result);
+  }
+
+  /** Confirms the password once, adds Google to that account and logs in. */
+  @Post('google/confirm')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GoogleSignInResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Wrong password' })
+  async googleConfirm(
+    @Body() dto: GoogleConfirmDto,
+  ): Promise<GoogleSignInResponseDto> {
+    const { userId, subject } = this.google.openLink(dto.ticket);
+    return this.googleResponse(
+      await this.auth.confirmGoogleLink(userId, subject, dto.password),
+    );
+  }
+
+  private googleResponse(result: GoogleSession): GoogleSignInResponseDto {
+    const { user, workspace, tokens } = result;
     return {
       user: UserResponseDto.from(user, this.users.roleOf(user)),
       workspace: workspace
@@ -188,7 +224,10 @@ export class MeController {
     @CurrentUser() user: User,
     @Body() dto: GoogleCallbackDto,
   ): Promise<SignInMethodsDto> {
-    await this.auth.linkGoogle(user.id, await this.google.finish(dto, user.id));
+    await this.auth.linkGoogle(
+      user.id,
+      (await this.google.finish(dto, user.id)).subject,
+    );
     return this.users.signInMethods(user.id);
   }
 

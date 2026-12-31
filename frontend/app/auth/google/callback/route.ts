@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { callApiWithSession } from "@/app/lib/server/api";
 import {
+  GOOGLE_CONFIRM_COOKIE,
+  GOOGLE_CONFIRM_COOKIE_OPTIONS,
   GOOGLE_COOKIE,
   GOOGLE_COOKIE_OPTIONS,
   redirectWithNotice,
@@ -55,12 +57,25 @@ export async function GET(request: NextRequest) {
     redirect: "error",
     cache: "no-store",
   }).catch(() => null);
+  if (upstream?.status === 409) {
+    const confirm = await askForPassword(request, upstream.clone(), saved.next);
+    if (confirm) return finish(confirm);
+  }
   if (!upstream?.ok) return fail(await apiMessage(upstream, "We couldn’t log you in with Google. Try again."));
 
   const { tokens } = (await upstream.json()) as { tokens: TokenPair };
   const res = NextResponse.redirect(new URL(saved.next, request.url), 303);
   setSessionCookies(res, tokens);
   return finish(res);
+}
+
+/** A password account already uses this email: its owner confirms the password once, on /signin/google. */
+async function askForPassword(request: NextRequest, upstream: Response, next: string): Promise<NextResponse | null> {
+  const data = (await upstream.json().catch(() => null)) as { code?: unknown; ticket?: unknown; email?: unknown } | null;
+  if (data?.code !== "GOOGLE_CONFIRM_PASSWORD" || typeof data.ticket !== "string" || typeof data.email !== "string") return null;
+  const res = NextResponse.redirect(new URL("/signin/google", request.url), 303);
+  res.cookies.set(GOOGLE_CONFIRM_COOKIE, JSON.stringify({ ticket: data.ticket, email: data.email, next }), GOOGLE_CONFIRM_COOKIE_OPTIONS);
+  return res;
 }
 
 function readCookie(request: NextRequest): GoogleCookie | null {

@@ -44,6 +44,12 @@ function jwt(
   return `${body}.${sign('sha256', Buffer.from(body), key).toString('base64url')}`;
 }
 
+/** Flips one character in the middle, so the sealed value no longer authenticates. */
+const tamper = (v: string) => {
+  const i = Math.floor(v.length / 2);
+  return `${v.slice(0, i)}${v[i] === 'A' ? 'B' : 'A'}${v.slice(i + 1)}`;
+};
+
 function googleAccount(overrides: Record<string, unknown> = {}) {
   const n = ++counter;
   return {
@@ -222,17 +228,76 @@ describe('Continue with Google', () => {
     expect(res.body.message).toContain('Continue with Google');
   });
 
-  it('won’t take over an existing account with the same email', async () => {
+  it('links Google to a password account with the same email once the password is confirmed', async () => {
     const existing = await signUp(
       t.http,
       'Password person',
       `taken${Date.now()}@gmail.com`,
     );
     const me = await t.http.get('/api/me').set(existing.auth).expect(200);
-    const res = await login(googleAccount({ email: me.body.user.email }), {
+    const account = googleAccount({ email: me.body.user.email });
+
+    const asked = await login(account, { expect: 409 });
+    expect(asked.body).toMatchObject({
+      code: 'GOOGLE_CONFIRM_PASSWORD',
+      email: me.body.user.email,
+      ticket: expect.any(String),
+    });
+    expect(asked.body.tokens).toBeUndefined();
+
+    // Google alone isn't enough yet, and a wrong password changes nothing.
+    await t.http
+      .post('/api/auth/google/confirm')
+      .send({ ticket: asked.body.ticket, password: 'not the password' })
+      .expect(401);
+    await login(account, { expect: 409 });
+    await t.http
+      .post('/api/auth/google/confirm')
+      .send({
+        ticket: tamper(asked.body.ticket),
+        password: 'correct horse battery',
+      })
+      .expect(400);
+
+    const confirmed = await t.http
+      .post('/api/auth/google/confirm')
+      .send({ ticket: asked.body.ticket, password: 'correct horse battery' })
+      .expect(200);
+    expect(confirmed.body.user.id).toBe(me.body.user.id);
+    expect(confirmed.body.workspace).toBeNull();
+    expect(confirmed.body.tokens.accessToken).toEqual(expect.any(String));
+
+    // From now on Google alone logs in, and the password still works too.
+    const again = await login(account);
+    expect(again.body.user.id).toBe(me.body.user.id);
+    await t.http
+      .post('/api/auth/signin')
+      .send({ email: me.body.user.email, password: 'correct horse battery' })
+      .expect(200);
+    const after = await t.http.get('/api/me').set(existing.auth).expect(200);
+    expect(after.body.signInMethods).toEqual({ password: true, google: true });
+    expect(after.body.workspaces).toHaveLength(1);
+  });
+
+  it('won’t confirm a link ticket that has expired', async () => {
+    const existing = await signUp(
+      t.http,
+      'Late person',
+      `late${Date.now()}@gmail.com`,
+    );
+    const me = await t.http.get('/api/me').set(existing.auth).expect(200);
+    const asked = await login(googleAccount({ email: me.body.user.email }), {
       expect: 409,
     });
-    expect(res.body.message).toContain('add Google from your profile');
+    vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ['Date'] });
+    try {
+      await t.http
+        .post('/api/auth/google/confirm')
+        .send({ ticket: asked.body.ticket, password: 'correct horse battery' })
+        .expect(400);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses an email Google hasn’t confirmed', async () => {

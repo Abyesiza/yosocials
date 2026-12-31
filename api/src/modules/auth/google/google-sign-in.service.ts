@@ -18,8 +18,16 @@ const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 const TTL_MS = 10 * 60_000;
 const PURPOSE = 'google-login';
+const LINK_PURPOSE = 'google-link';
 
 /** What travels, encrypted, between the redirect to Google and the callback. */
+interface LinkTicket {
+  p: typeof LINK_PURPOSE;
+  u: string;
+  g: string;
+  e: number;
+}
+
 interface Transaction {
   p: typeof PURPOSE;
   /** state */
@@ -200,6 +208,32 @@ export class GoogleSignInService {
     }
     this.logger.warn(`Google ID token refused: ${String(first)}`);
     throw new BadRequestException(REFUSED);
+  }
+
+  /** Seals a Google account to the password account using its email, so the owner can confirm with their password. */
+  sealLink(userId: string, subject: string): string {
+    const ticket: LinkTicket = {
+      p: LINK_PURPOSE,
+      u: userId,
+      g: subject,
+      e: Date.now() + TTL_MS,
+    };
+    return this.crypto.encryptJson(ticket);
+  }
+
+  openLink(value: string): { userId: string; subject: string } {
+    let ticket: LinkTicket | null = null;
+    try {
+      ticket = this.crypto.decryptJson<LinkTicket>(value);
+    } catch {
+      ticket = null;
+    }
+    if (ticket?.p !== LINK_PURPOSE || ticket.e < Date.now()) {
+      throw new BadRequestException(
+        'This step took too long. Choose Continue with Google again.',
+      );
+    }
+    return { userId: ticket.u, subject: ticket.g };
   }
 
   private open(value: string): Transaction | null {

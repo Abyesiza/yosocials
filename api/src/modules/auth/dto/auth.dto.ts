@@ -154,6 +154,33 @@ export class GoogleSignInResponseDto extends AuthResponseDto {
   workspace: WorkspaceResponseDto | null;
 }
 
+/** Sent with a 409 from the Google callback when a password account already uses the email. */
+export class GoogleConfirmPasswordDto {
+  @ApiProperty({ example: 'GOOGLE_CONFIRM_PASSWORD' }) code: string;
+  @ApiProperty() message: string;
+  @ApiProperty() email: string;
+  @ApiProperty({
+    description: 'Opaque, 10 minutes. Send it back with the password.',
+  })
+  ticket: string;
+}
+
+export class GoogleConfirmDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4096)
+  ticket: string;
+
+  @ApiProperty()
+  @IsString({ message: 'Enter your password' })
+  @MinLength(1, { message: 'Enter your password' })
+  @MaxLength(PASSWORD_MAX, {
+    message: `Use ${PASSWORD_MAX} characters or fewer for your password`,
+  })
+  password: string;
+}
+
 export class AuthOptionsDto {
   @ApiProperty({ description: 'Whether Continue with Google is set up' })
   google: boolean;

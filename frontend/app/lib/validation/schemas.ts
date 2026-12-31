@@ -18,6 +18,9 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter your password").max(128, "Use 128 characters or fewer"),
 });
 
+export const confirmGoogleSchema = signInSchema.pick({ password: true });
+export type ConfirmGoogleValues = z.infer<typeof confirmGoogleSchema>;
+
 const confirm = z.string().min(1, "Enter the password again");
 
 export const signUpSchema = z

@@ -23,6 +23,17 @@ const INVALID_CREDENTIALS = 'That email or password doesn’t match. Try again.'
 const GOOGLE_ONLY =
   'This account logs in with Google. Choose Continue with Google, or set a password from your profile.';
 
+export interface GoogleSession {
+  kind: 'signedIn';
+  user: User;
+  workspace: Workspace | null;
+  tokens: AuthTokensDto;
+}
+
+/** `confirmPassword`: a password account already uses this email; its owner must confirm. */
+export type GoogleSignIn =
+  GoogleSession | { kind: 'confirmPassword'; user: User };
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -77,29 +88,22 @@ export class AuthService {
   }
 
   /**
-   * Logs in with a verified Google account, signing up on first use. An
-   * email that already has an account isn't linked automatically: we never
-   * verified it, so whoever registered it first could keep a way in.
+   * Logs in with a verified Google account, signing up on first use. When a
+   * password account already uses the email, its owner confirms the password
+   * once before Google is linked: we never verified that email ourselves.
    */
-  async signInWithGoogle(identity: GoogleIdentity): Promise<{
-    user: User;
-    workspace: Workspace | null;
-    tokens: AuthTokensDto;
-  }> {
+  async signInWithGoogle(identity: GoogleIdentity): Promise<GoogleSignIn> {
     const known = await this.users.findByGoogleId(identity.subject);
-    if (known) {
-      await this.users.touchSignIn(known.id);
-      const user = await this.users.findByIdOrFail(known.id);
-      return {
-        user,
-        workspace: null,
-        tokens: await this.issue(user.id, 'google'),
-      };
-    }
-    if (await this.users.findByEmail(identity.email)) {
-      throw new ConflictException(
-        'An Aby Socials account already uses this email. Log in with your password, then add Google from your profile to use either next time.',
-      );
+    if (known) return this.googleSession(known.id, null);
+
+    const existing = await this.users.findByEmailWithPassword(identity.email);
+    if (existing) {
+      if (!existing.passwordHash) {
+        throw new ConflictException(
+          'This email already logs in with a different Google account. Choose that Google account.',
+        );
+      }
+      return { kind: 'confirmPassword', user: existing };
     }
     const { user, workspace } = await this.dataSource.transaction(async (m) => {
       const user = await this.users.create(m, {
@@ -115,23 +119,48 @@ export class AuthService {
       );
       return { user, workspace };
     });
-    await this.users.touchSignIn(user.id);
+    return this.googleSession(user.id, workspace);
+  }
+
+  /** Links Google to the account using its email once the owner enters the password, then logs in. */
+  async confirmGoogleLink(
+    userId: string,
+    subject: string,
+    password: string,
+  ): Promise<GoogleSession> {
+    const hash = await this.users.getPasswordHash(userId);
+    const valid = await this.hasher.verify(password, hash);
+    if (!hash || !valid) {
+      throw new UnauthorizedException(
+        'That password doesn’t match this account. Try again.',
+      );
+    }
+    await this.linkGoogle(userId, subject);
+    return this.googleSession(userId, null);
+  }
+
+  private async googleSession(
+    userId: string,
+    workspace: Workspace | null,
+  ): Promise<GoogleSession> {
+    await this.users.touchSignIn(userId);
     return {
-      user: await this.users.findByIdOrFail(user.id),
+      kind: 'signedIn',
+      user: await this.users.findByIdOrFail(userId),
       workspace,
-      tokens: await this.issue(user.id, 'google'),
+      tokens: await this.issue(userId, 'google'),
     };
   }
 
   /** Lets a logged-in user also log in with this Google account. */
-  async linkGoogle(userId: string, identity: GoogleIdentity): Promise<void> {
-    const owner = await this.users.findByGoogleId(identity.subject);
+  async linkGoogle(userId: string, subject: string): Promise<void> {
+    const owner = await this.users.findByGoogleId(subject);
     if (owner && owner.id !== userId) {
       throw new ConflictException(
         'This Google account already logs in to another Aby Socials account. Choose a different Google account.',
       );
     }
-    await this.users.setGoogleId(userId, identity.subject);
+    await this.users.setGoogleId(userId, subject);
   }
 
   async unlinkGoogle(userId: string): Promise<void> {
