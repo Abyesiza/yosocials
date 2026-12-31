@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -7,12 +8,18 @@ import {
 import { Platform } from '../../../../common/enums/platform.enum.js';
 import type { EnvironmentVariables } from '../../../../config/env.validation.js';
 import { ProviderSessionsService } from '../../sessions/provider-sessions.service.js';
-import type { TikTokEnvelope, TikTokTokenResponse } from './tiktok.types.js';
+import type {
+  TikTokClientToken,
+  TikTokEnvelope,
+  TikTokTokenResponse,
+} from './tiktok.types.js';
 
 const API = 'https://open.tiktokapis.com';
 const AUTHORIZE_URL = 'https://www.tiktok.com/v2/auth/authorize/';
 /** Refresh this long before the 24-hour access token runs out. */
 const REFRESH_MARGIN_MS = 5 * 60_000;
+/** Webhooks older than this are treated as replays. */
+const WEBHOOK_TOLERANCE_MS = 5 * 60_000;
 
 /** OAuth tokens for one TikTok user, kept encrypted in the session store. */
 interface TikTokTokens {
@@ -43,6 +50,18 @@ const FRIENDLY: Record<string, string> = {
     'That privacy setting isn’t available for this account. Pick one from the list.',
   rate_limit_exceeded:
     'TikTok is limiting how often Aby Socials can post or read right now. We’ll try again shortly.',
+  spam_risk_too_many_pending_share:
+    'This TikTok account already has 5 drafts waiting in its inbox from the last 24 hours. Post or delete them in the TikTok app, or post directly instead.',
+  app_version_check_failed:
+    'Photo drafts need TikTok app version 31.8 or later. Update the TikTok app, or post the photos directly.',
+  collab_publish_denied:
+    'TikTok didn’t allow this collab. The account may have used its collabs for this month, or an invited username isn’t valid. Check the invitees and try again.',
+  permission_denied:
+    'TikTok didn’t allow that for this account. The post may no longer be visible to it, or one of the creators blocked the other.',
+  state_conflict:
+    'That collab invitation has already been answered or left, so it can’t be changed.',
+  client_not_authorized:
+    'TikTok hasn’t enabled this feature for Aby Socials yet.',
 };
 
 const STATUS_OF: Record<string, number> = {
@@ -66,6 +85,7 @@ export class TikTokApi {
   private readonly scopes: string;
   /** False until TikTok audits the app: Direct Posts must then be private. */
   directPostAudited: boolean;
+  private clientToken?: { value: string; expiresAt: number };
 
   constructor(
     config: ConfigService<EnvironmentVariables, true>,
@@ -147,6 +167,64 @@ export class TikTokApi {
     return body.data as T;
   }
 
+  /** Calls an app-level endpoint (Commercial Music Library) with the client access token. */
+  async callAsApp<T>(
+    path: string,
+    query: Record<string, string> = {},
+  ): Promise<T> {
+    const token = await this.appToken();
+    let body: TikTokEnvelope<T>;
+    try {
+      body = await requestJson<TikTokEnvelope<T>>(`${API}${path}`, {
+        headers: { authorization: `Bearer ${token}` },
+        query,
+        bigIntsAsStrings: true,
+        timeoutMs: 30_000,
+      });
+    } catch (error) {
+      // An expired token is answered with 401: drop it so the next call gets a new one.
+      if (error instanceof PlatformApiError && error.status === 401) {
+        this.clientToken = undefined;
+      }
+      throw this.rewrite(error);
+    }
+    if (body.error && body.error.code !== 'ok') {
+      throw this.toError(body.error.code, body.error.message, 400);
+    }
+    return body.data as T;
+  }
+
+  /**
+   * Checks a webhook's `TikTok-Signature` (`t=<unix seconds>,s=<hex>`): an
+   * HMAC-SHA256 of `${t}.${rawBody}` keyed with the client secret.
+   */
+  verifyWebhook(
+    rawBody: Buffer | undefined,
+    header: string | undefined,
+    now = Date.now(),
+  ): boolean {
+    if (!rawBody || !header || !this.clientSecret) return false;
+    const parts = Object.fromEntries(
+      header.split(',').map((part) => {
+        const at = part.indexOf('=');
+        return [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+      }),
+    );
+    const timestamp = Number(parts.t);
+    if (!parts.s || !Number.isFinite(timestamp)) return false;
+    if (Math.abs(now - timestamp * 1000) > WEBHOOK_TOLERANCE_MS) return false;
+    const expected = createHmac('sha256', this.clientSecret)
+      .update(`${parts.t}.`)
+      .update(rawBody)
+      .digest();
+    const given = Buffer.from(parts.s, 'hex');
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  }
+
+  isOwnClientKey(clientKey: string): boolean {
+    return Boolean(this.clientKey) && clientKey === this.clientKey;
+  }
+
   /** Revokes the user's tokens on TikTok and forgets them. Best effort. */
   async revoke(openId: string): Promise<void> {
     const tokens = await this.sessions.load<TikTokTokens>(this.key(openId));
@@ -182,6 +260,36 @@ export class TikTokApi {
       throw error;
     });
     return this.store(res);
+  }
+
+  private async appToken(): Promise<string> {
+    if (
+      this.clientToken &&
+      this.clientToken.expiresAt - REFRESH_MARGIN_MS > Date.now()
+    ) {
+      return this.clientToken.value;
+    }
+    const { clientKey, clientSecret } = this.app();
+    const res = await requestJson<TikTokClientToken>(`${API}/v2/oauth/token/`, {
+      form: {
+        client_key: clientKey,
+        client_secret: clientSecret,
+        grant_type: 'client_credentials',
+      },
+    });
+    if (res.error || !res.access_token) {
+      throw new PlatformApiError(
+        'TikTok didn’t let Aby Socials sign in as an app. Try again in a moment.',
+        502,
+        true,
+        { error: res.error },
+      );
+    }
+    this.clientToken = {
+      value: res.access_token,
+      expiresAt: Date.now() + res.expires_in * 1000,
+    };
+    return res.access_token;
   }
 
   private async tokenCall(

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { Button, Card, CardHeader, Field, Input } from "@/app/components/ui";
+import { Button, Card, CardHeader, Field, PasswordInput } from "@/app/components/ui";
 import { api } from "@/app/lib/api/client";
 import { FormError, submitWithErrors } from "@/app/lib/forms";
 import { deleteAccountSchema } from "@/app/lib/validation/schemas";
@@ -34,7 +34,7 @@ export function DeleteAccountForm() {
           <Link href="/data-deletion" className="font-semibold text-primary hover:underline">What gets deleted</Link>
         </p>
         <Field label="Password" error={errors.password?.message}>
-          <Input type="password" autoComplete="current-password" aria-invalid={Boolean(errors.password)} {...form.register("password")} />
+          <PasswordInput autoComplete="current-password" aria-invalid={Boolean(errors.password)} {...form.register("password")} />
         </Field>
         <label className="flex min-h-11 items-start gap-3 text-sm text-foreground">
           <input type="checkbox" className="mt-1 h-4 w-4 accent-[hsl(var(--destructive))]" {...form.register("confirm")} />

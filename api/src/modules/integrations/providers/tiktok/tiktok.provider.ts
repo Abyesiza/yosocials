@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { instanceToPlain } from 'class-transformer';
 import { Platform } from '../../../../common/enums/platform.enum.js';
 import { PlatformApiError } from '../../../../common/http/http-client.js';
 import type {
+  AccountStats,
   OAuthConnector,
   PlatformProvider,
   PostMetrics,
@@ -15,6 +17,7 @@ import type {
 } from '../../interfaces/platform-provider.interface.js';
 import { parseCredentialsDto } from '../../parse-credentials.js';
 import { TikTokApi } from './tiktok-api.js';
+import { TikTokCollab, type CollabEligibility } from './tiktok-collab.js';
 import { TikTokOptionsDto } from './tiktok-options.dto.js';
 import type {
   TikTokCreatorInfo,
@@ -26,6 +29,13 @@ import type {
 /** Stored per account. The OAuth tokens live in the session store under the open id. */
 export interface TikTokCredentials {
   openId: string;
+}
+
+export interface TikTokStats {
+  followers: number;
+  following: number;
+  likes: number;
+  videos: number;
 }
 
 /** What the composer shows before posting, as TikTok's UX guidelines require. */
@@ -42,6 +52,8 @@ export interface TikTokCreatorInfoResult {
   canUploadToInbox: boolean;
   /** False until TikTok audits the app: Direct Posts are then “Only me” only. */
   directPostAudited: boolean;
+  /** Whether this creator can start collab videos; granted is false without video.collab. */
+  collab: CollabEligibility;
 }
 
 const MAX_IMAGES = 35;
@@ -140,7 +152,10 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
 
   readonly oauth: OAuthConnector;
 
-  constructor(private readonly api: TikTokApi) {
+  constructor(
+    private readonly api: TikTokApi,
+    private readonly collab: TikTokCollab,
+  ) {
     this.oauth = {
       isConfigured: () => api.isConfigured(),
       authorizeUrl: (state) => api.authorizeUrl(state),
@@ -181,10 +196,46 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
     };
   }
 
+  /** Follower, like and video counts (user.info.stats); null without that permission. */
+  async stats({ openId }: TikTokCredentials): Promise<TikTokStats | null> {
+    if (!(await this.api.grantedScopes(openId)).has('user.info.stats')) {
+      return null;
+    }
+    const { user } = await this.api.call<{ user: TikTokUser }>(
+      openId,
+      '/v2/user/info/',
+      {
+        query: {
+          fields: 'follower_count,following_count,likes_count,video_count',
+        },
+      },
+    );
+    return {
+      followers: user.follower_count ?? 0,
+      following: user.following_count ?? 0,
+      likes: user.likes_count ?? 0,
+      videos: user.video_count ?? 0,
+    };
+  }
+
   parseTargetOptions(raw: unknown): Promise<Record<string, unknown>> {
-    return parseCredentialsDto(TikTokOptionsDto, raw, 'options').then((o) => ({
-      ...o,
-    }));
+    return parseCredentialsDto(TikTokOptionsDto, raw, 'options').then((o) =>
+      instanceToPlain(o),
+    );
+  }
+
+  async fetchAccountStats(
+    credentials: TikTokCredentials,
+  ): Promise<AccountStats> {
+    const s = await this.stats(credentials);
+    if (!s) return { raw: {} };
+    return {
+      followers: s.followers,
+      following: s.following,
+      posts: s.videos,
+      likes: s.likes,
+      raw: { ...s },
+    };
   }
 
   readinessIssues({ media, options }: ReadinessInput): string[] {
@@ -221,6 +272,32 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
         'choose an audience other than “Only me”. Branded content can’t be private.',
       );
     }
+    const directVideo = o.mode === 'direct' && videos.length > 0;
+    if (o.music && !directVideo) {
+      issues.push(
+        'remove the track. TikTok adds music from its library only to videos posted directly.',
+      );
+    }
+    if (o.collabInvitees?.length) {
+      if (!directVideo) {
+        issues.push(
+          'remove the collab invites. Collabs are only for videos posted directly.',
+        );
+      } else if (o.privacyLevel && o.privacyLevel !== 'PUBLIC_TO_EVERYONE') {
+        issues.push('set the audience to Everyone. Collab videos are public.');
+      }
+    }
+    if (o.photoCoverIndex !== undefined && o.photoCoverIndex >= media.length) {
+      issues.push('choose a cover from the photos in this post.');
+    }
+    const duration = videos[0]?.durationSec;
+    if (
+      o.coverTimestampMs !== undefined &&
+      duration &&
+      o.coverTimestampMs > duration * 1000
+    ) {
+      issues.push('choose a cover frame from within the video.');
+    }
     return issues;
   }
 
@@ -246,9 +323,13 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
         canDirectPost,
         canUploadToInbox,
         directPostAudited: this.api.directPostAudited,
+        collab: { granted: false, eligible: false, limitReached: false },
       };
     }
-    const info = await this.queryCreator(openId);
+    const [info, collab] = await Promise.all([
+      this.queryCreator(openId),
+      this.collabEligibility(openId),
+    ]);
     return {
       nickname: info.creator_nickname,
       username: info.creator_username || null,
@@ -264,6 +345,7 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
       canDirectPost,
       canUploadToInbox,
       directPostAudited: this.api.directPostAudited,
+      collab,
     };
   }
 
@@ -292,6 +374,9 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
           `This TikTok account can post videos up to ${max} seconds; this one is ${Math.round(video.durationSec)}. Use a shorter video.`,
         );
       }
+      if (o.collabInvitees?.length) {
+        await this.checkCollab(openId, creator, o.collabInvitees);
+      }
     }
 
     const interactions = creator && {
@@ -316,6 +401,15 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
               disable_duet: creator!.duet_disabled || !o.allowDuet,
               disable_stitch: creator!.stitch_disabled || !o.allowStitch,
               is_aigc: Boolean(o.isAigc),
+              ...(o.coverTimestampMs !== undefined && {
+                video_cover_timestamp_ms: o.coverTimestampMs,
+              }),
+              ...(o.music && {
+                music_sound_info: { music_sound_id: o.music.clipId },
+              }),
+              ...(o.collabInvitees?.length && {
+                collab: { invitee_username: o.collabInvitees },
+              }),
             },
             source_info,
           }
@@ -334,7 +428,7 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
         },
         source_info: {
           source: 'PULL_FROM_URL',
-          photo_cover_index: 0,
+          photo_cover_index: o.photoCoverIndex ?? 0,
           photo_images: input.media.map((m) => m.url),
         },
         post_mode: direct ? 'DIRECT_POST' : 'MEDIA_UPLOAD',
@@ -453,6 +547,44 @@ export class TikTokProvider implements PlatformProvider<TikTokCredentials> {
 
   disconnect({ openId }: TikTokCredentials): Promise<void> {
     return this.api.revoke(openId);
+  }
+
+  /** Collab eligibility, or "not granted" when TikTok can't say right now. */
+  private async collabEligibility(openId: string): Promise<CollabEligibility> {
+    try {
+      return await this.collab.eligibility(openId);
+    } catch {
+      return { granted: true, eligible: false, limitReached: false };
+    }
+  }
+
+  private async checkCollab(
+    openId: string,
+    creator: TikTokCreatorInfo,
+    invitees: string[],
+  ): Promise<void> {
+    const own = creator.creator_username?.toLowerCase();
+    if (invitees.some((u) => u.toLowerCase() === own)) {
+      throw new BadRequestException(
+        'You can’t invite your own TikTok account to a collab. Remove it and try again.',
+      );
+    }
+    const collab = await this.collab.eligibility(openId);
+    if (!collab.granted) {
+      throw new BadRequestException(
+        'This TikTok account hasn’t allowed collabs. Reconnect it and allow every permission, or remove the invites.',
+      );
+    }
+    if (!collab.eligible) {
+      throw new BadRequestException(
+        'TikTok doesn’t let this account start collabs yet (it needs 50,000 followers). Remove the invites to post.',
+      );
+    }
+    if (collab.limitReached) {
+      throw new BadRequestException(
+        'This TikTok account has used its collabs for this month. Remove the invites to post now.',
+      );
+    }
   }
 
   private queryCreator(openId: string): Promise<TikTokCreatorInfo> {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { LuSparkles } from "react-icons/lu";
-import { Button, ButtonLink, Card, EmptyState, ErrorNote, PageHeader, Textarea } from "@/app/components/ui";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { LuCheck, LuEye, LuSparkles } from "react-icons/lu";
+import { Button, ButtonLink, Card, cn, EmptyState, ErrorNote, PageHeader, Textarea } from "@/app/components/ui";
 import { FormSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Account, PlatformInfo, Post, PublishOutcome, TikTokOptions, VariantsResult } from "@/app/lib/api/types";
@@ -14,7 +14,7 @@ import { lengthFor, PlatformPreview } from "./platform-preview";
 import { resolveZone } from "./calendar-utils";
 import { RoleGate } from "./role-gate";
 import { SuggestedTimes } from "./suggested-times";
-import { tiktokIssues, TikTokSettings, useDisclosure, type MediaSummary } from "./tiktok-settings";
+import { summarizeMedia, tiktokIssues, TikTokSettings, useDisclosure, type CreatorState } from "./tiktok-settings";
 import { WhenPicker, type When } from "./when-picker";
 import { useWorkspace } from "./workspace-context";
 
@@ -47,6 +47,8 @@ function Composer() {
   const [media, setMedia] = useState<DraftMedia[]>([]);
   const [tiktok, setTiktok] = useState<Record<string, TikTokOptions>>({});
   const disclosure = useDisclosure();
+  const [creators, setCreators] = useState<Record<string, CreatorState>>({});
+  const reportCreator = useCallback((id: string, state: CreatorState) => setCreators((c) => ({ ...c, [id]: state })), []);
   // The calendar links here with `?at=<ISO>` for the slot that was clicked.
   const at = useSearchParams().get("at");
   const preset = at && isFuture(at) ? new Date(at) : null;
@@ -71,10 +73,10 @@ function Composer() {
   const chosenCaps = chosenPlatforms.flatMap((p) => capOf.get(p) ?? []);
   const textFor = (a: Account) => overrides[a.id] ?? body;
   const tooLong = chosen.some((a) => lengthFor(textFor(a), capOf.get(a.platform)) > (capOf.get(a.platform)?.maxTextLength ?? Infinity));
-  const summary: MediaSummary = { kind: media[0]?.kind ?? null, durationSec: media[0]?.durationSec ?? null };
+  const summary = summarizeMedia(media);
   const tiktokAccounts = chosen.filter((a) => a.platform === "tiktok");
   // Drafts can be saved unfinished; posting and scheduling need every TikTok setting.
-  const blockers = when === "draft" ? [] : tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], undefined, summary, disclosure.isOpen(a.id, tiktok[a.id])));
+  const blockers = when === "draft" ? [] : tiktokAccounts.flatMap((a) => tiktokIssues(tiktok[a.id], creators[a.id], summary, disclosure.isOpen(a.id, tiktok[a.id])));
 
   async function run(kind: "submit" | "ai", task: () => Promise<void>) {
     setBusy(kind);
@@ -117,47 +119,74 @@ function Composer() {
     <div>
       <PageHeader eyebrow="Compose" title="Create post" subtitle="Write once, then tune it for each platform." />
       <div className="grid gap-8 xl:grid-cols-2">
-        <div className="space-y-6">
-          <AccountPicker accounts={accounts} selected={selected} onChange={setSelected} />
-          <Card className="p-4 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
-            <Textarea aria-label="Post text" value={body} onChange={(e) => setBody(e.target.value)} placeholder="What do you want to share?" rows={8} maxLength={10_000} className="border-0 px-0 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0" />
-            <div className="flex items-center justify-between border-t border-border pt-3">
-              <Button variant="ghost" size="sm" onClick={draftWithAi} loading={busy === "ai"} disabled={!body.trim() || chosen.length === 0}>
-                <LuSparkles className="h-4 w-4" aria-hidden /> Write for each platform with AI
-              </Button>
-              <span className="text-xs tabular-nums text-muted-foreground">{graphemes(body)} characters</span>
+        <div>
+          <Step n={1} title="Choose accounts" done={chosen.length > 0}>
+            <AccountPicker accounts={accounts} selected={selected} onChange={setSelected} hideLabel />
+          </Step>
+          <Step n={2} title="Write your post" done={Boolean(body.trim()) && !tooLong}>
+            <Card className="p-4 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
+              <Textarea aria-label="Post text" value={body} onChange={(e) => setBody(e.target.value)} placeholder="What do you want to share?" rows={8} maxLength={10_000} className="border-0 px-0 text-[15px] shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
+              <div className="flex items-center justify-between border-t border-border pt-3">
+                <Button variant="ghost" size="sm" onClick={draftWithAi} loading={busy === "ai"} disabled={!body.trim() || chosen.length === 0} className="text-primary hover:bg-accent">
+                  <LuSparkles className="h-4 w-4" aria-hidden /> Write for each platform with AI
+                </Button>
+                <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{graphemes(body)} characters</span>
+              </div>
+            </Card>
+          </Step>
+          <Step n={3} title="Add media" done={media.length > 0}>
+            <div className="space-y-4">
+              <MediaPicker media={media} onChange={setMedia} platforms={chosenCaps} />
+              {tiktokAccounts.map((a) => (
+                <TikTokSettings
+                  key={a.id}
+                  account={a}
+                  value={tiktok[a.id]}
+                  onChange={(options) => setTiktok((t) => ({ ...t, [a.id]: options }))}
+                  media={summary}
+                  disclose={disclosure.isOpen(a.id, tiktok[a.id])}
+                  onDisclose={(on) => disclosure.set(a.id, on)}
+                  onCreator={(state) => reportCreator(a.id, state)}
+                />
+              ))}
             </div>
-          </Card>
-          <MediaPicker media={media} onChange={setMedia} platforms={chosenCaps} />
-          {tiktokAccounts.map((a) => (
-            <TikTokSettings
-              key={a.id}
-              account={a}
-              value={tiktok[a.id]}
-              onChange={(options) => setTiktok((t) => ({ ...t, [a.id]: options }))}
-              media={summary}
-              disclose={disclosure.isOpen(a.id, tiktok[a.id])}
-              onDisclose={(on) => disclosure.set(a.id, on)}
-            />
-          ))}
-          <WhenPicker when={when} onWhen={setWhen} scheduledAt={scheduledAt} onScheduledAt={setScheduledAt}>
-            {chosen.length > 0 && (
-              <SuggestedTimes accounts={chosen} caps={chosenCaps} zone={zone} selected={isoOf(scheduledAt)} onPick={(iso) => setScheduledAt(toLocalInput(new Date(iso)))} />
-            )}
-          </WhenPicker>
-          {blockers.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              {blockers.map((b) => <li key={b}>{b}</li>)}
-            </ul>
-          )}
-          <ErrorNote error={error} />
-          <Button onClick={submit} loading={busy === "submit"} disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0} size="lg">
-            {SUBMIT_LABEL[when]}
-          </Button>
+          </Step>
+          <Step n={4} title="Choose when" done={chosen.length > 0 && Boolean(body.trim()) && (when !== "schedule" || isFuture(scheduledAt))} last>
+            <WhenPicker when={when} onWhen={setWhen} scheduledAt={scheduledAt} onScheduledAt={setScheduledAt}>
+              {chosen.length > 0 && (
+                <SuggestedTimes accounts={chosen} caps={chosenCaps} zone={zone} selected={isoOf(scheduledAt)} onPick={(iso) => setScheduledAt(toLocalInput(new Date(iso)))} />
+              )}
+            </WhenPicker>
+            <Card className="mt-6 space-y-4 p-4">
+              {blockers.length > 0 && (
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Before you can {when === "schedule" ? "schedule" : "publish"}</p>
+                  <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+                    {blockers.map((b) => <li key={b} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />{b}</li>)}
+                  </ul>
+                </div>
+              )}
+              <ErrorNote error={error} />
+              <div className="flex flex-wrap items-center gap-3">
+                {/* A wrapper, because disabled buttons don’t show a hover title; TikTok asks for one. */}
+                <span title={blockers[0]} className="inline-block">
+                  <Button onClick={submit} loading={busy === "submit"} disabled={chosen.length === 0 || !body.trim() || tooLong || blockers.length > 0} size="lg">
+                    {SUBMIT_LABEL[when]}
+                  </Button>
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  {chosen.length === 0 ? "Choose at least one account." : `Goes to ${chosen.length} ${chosen.length === 1 ? "account" : "accounts"}.`}
+                </p>
+              </div>
+            </Card>
+          </Step>
         </div>
         <section aria-label="Preview per platform" className="space-y-3 xl:sticky xl:top-24 xl:self-start">
-          <h2 className="text-sm font-semibold text-foreground">Preview per platform</h2>
-          {chosen.length === 0 && <EmptyState title="Choose accounts to see previews" body="Each platform shows its own character limit." />}
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-tight text-foreground">Preview</h2>
+            <p className="text-xs text-muted-foreground">How your post looks on each platform. Customise any version.</p>
+          </div>
+          {chosen.length === 0 && <EmptyState icon={<LuEye />} title="Choose accounts to see previews" body="Each platform shows its own character limit." />}
           {chosen.map((a) => (
             <PlatformPreview
               key={a.id}
@@ -175,5 +204,21 @@ function Composer() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** One numbered step of the composer, joined to the next by a line. */
+function Step({ n, title, done, last, children }: { n: number; title: string; done: boolean; last?: boolean; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="relative flex gap-4 pb-8">
+      {!last && <span aria-hidden className="absolute bottom-0 left-[15px] top-9 w-px bg-border" />}
+      <span aria-hidden className={cn("relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ring-4 ring-canvas", done ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground")}>
+        {done ? <LuCheck className="h-4 w-4" /> : n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="mb-3 mt-1 text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
+        {children}
+      </div>
+    </section>
   );
 }

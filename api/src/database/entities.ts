@@ -1,5 +1,6 @@
 import { Autopilot } from '../modules/agent/entities/autopilot.entity.js';
 import { SocialAccount } from '../modules/accounts/entities/social-account.entity.js';
+import { AccountStatSnapshot } from '../modules/analytics/entities/account-stat-snapshot.entity.js';
 import { PostMetricSnapshot } from '../modules/analytics/entities/post-metric-snapshot.entity.js';
 import { RefreshToken } from '../modules/auth/entities/refresh-token.entity.js';
 import { RevokedTokenFamily } from '../modules/auth/entities/revoked-token-family.entity.js';
@@ -21,6 +22,7 @@ export const ENTITIES = [
   Post,
   PostTarget,
   PostMetricSnapshot,
+  AccountStatSnapshot,
   ProviderSession,
   Autopilot,
 ];

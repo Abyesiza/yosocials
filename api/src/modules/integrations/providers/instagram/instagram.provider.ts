@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Platform } from '../../../../common/enums/platform.enum.js';
 import { PlatformApiError } from '../../../../common/http/http-client.js';
 import type {
+  AccountStats,
   OAuthConnector,
   PlatformProvider,
   PostMetrics,
@@ -131,6 +132,24 @@ export class InstagramProvider implements PlatformProvider<InstagramCredentials>
       displayName: user.name || user.username,
       profileUrl: `https://www.instagram.com/${user.username}/`,
       avatarUrl: user.profile_picture_url,
+    };
+  }
+
+  async fetchAccountStats({
+    igUserId,
+  }: InstagramCredentials): Promise<AccountStats> {
+    const u = await this.api.call<{
+      followers_count?: number;
+      follows_count?: number;
+      media_count?: number;
+    }>(igUserId, `/${igUserId}`, {
+      query: { fields: 'followers_count,follows_count,media_count' },
+    });
+    return {
+      followers: u.followers_count,
+      following: u.follows_count,
+      posts: u.media_count,
+      raw: { ...u },
     };
   }
 

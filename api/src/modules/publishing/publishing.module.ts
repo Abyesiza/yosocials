@@ -8,6 +8,7 @@ import { SchedulingModule } from '../scheduling/scheduling.module.js';
 import { PublishingController } from './publishing.controller.js';
 import { PublishingScheduler } from './publishing.scheduler.js';
 import { PublishingService } from './publishing.service.js';
+import { TikTokWebhookController } from './tiktok-webhook.controller.js';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { PublishingService } from './publishing.service.js';
     AnalyticsModule,
     SchedulingModule,
   ],
-  controllers: [PublishingController],
+  controllers: [PublishingController, TikTokWebhookController],
   providers: [PublishingService, PublishingScheduler],
   exports: [PublishingService],
 })

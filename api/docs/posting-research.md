@@ -37,7 +37,7 @@ Sources: datareportal.com/reports/digital-2026-{uganda,kenya,nigeria,south-afric
 | --- | --- | --- |
 | X | 100 posts / 15 min per user; 10,000 / 24 h per app. Each post billed $0.015, $0.20 with a link | 429 code 88; `x-rate-limit-reset` |
 | LinkedIn | Share on LinkedIn: 150 calls / day per member (uploads count), 100,000 per app; resets midnight UTC | 429, no retry header |
-| TikTok | ~15 Direct Posts / day per creator, shared across apps (“typically”); 6 publish inits / minute; until the Direct Post audit: 5 creators / 24 h, `SELF_ONLY` from private accounts only (inbox uploads unrestricted) | 403 `reached_active_user_cap`, `unaudited_client_can_only_post_to_private_accounts`; 403 `spam_risk_too_many_posts`, 429 `rate_limit_exceeded` |
+| TikTok | ~15 Direct Posts / day per creator, shared across apps (“typically”); 6 publish inits / minute; a daily active-creator cap per app set by the audit (passed December 2026); Commercial Music Library 50 requests / minute per app | 403 `reached_active_user_cap`; 403 `spam_risk_too_many_posts`, 429 `rate_limit_exceeded` |
 | Bluesky | 5,000 write points / hour, 35,000 / day (a post = 3); 30 logins / 5 min; video daily limits via `getUploadLimits` | 429 |
 | Mastodon | 300 requests / 5 min; ~300 posts / 3 h; 30 uploads / 30 min (defaults; instances may differ) | 429, `X-RateLimit-Reset` |
 | Telegram | ~1 message / s per chat, 20 / min per group or channel, 30 / s per bot | 429 with `retry_after` |
@@ -50,7 +50,7 @@ Sources: docs.x.com/x-api/fundamentals/rate-limits, docs.x.com/x-api/getting-sta
 - **Used:** Google Trends “Trending now” RSS (`trends.google.com/trending/rss?geo=XX`; unofficial and undocumented; works for UG, KE, NG, ZA, GH, TZ; not RW), Mastodon trending tags (official, public, platform-wide), Bluesky trending topics (public, “unspecced” so unstable, platform-wide).
 - **Off by choice:** X trends (official, $0.01 a lookup; no Uganda, Tanzania or Rwanda).
 - **Off until a paid key:** Gemini Grounding with Google Search. Gemini 3 has no grounding on the free tier; paid includes 5,000 queries a month, then about $14 per 1,000; 1,500 a day per project by default. Google's terms: show Search Suggestions and sources unmodified, only to the person who asked; don't cache or share grounded results.
-- **Not possible legitimately:** trending TikTok sounds (no API; scraping breaks TikTok's terms; the Research API is academic only). Business accounts may only use TikTok's Commercial Music Library, so the planner suggests formats and hashtags and points people to the library and Creative Center.
+- **TikTok sounds:** trending tracks come from the Commercial Music Library API (Get Popular Tracks), which is pre-cleared for business use and can be attached to direct video posts. Scraping TikTok's own trending sounds would still break its terms.
 
 Sources: aistudio.google.com/docs/google-search, aistudio.google.com/docs/pricing, aistudio.google.com/docs/terms, docs.x.com/x-api/trends, docs.joinmastodon.org/methods/trends, ads.tiktok.com/help/article/commercial-music-library, developers.tiktok.com/products/research-api.
 

@@ -12,12 +12,15 @@ export type ButtonVariant =
   | "destructive-ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
+// A faint inner highlight and drop shadow give filled buttons a pressed-glass finish.
+const RAISED = "shadow-[0_1px_2px_rgb(16_24_40/0.14),inset_0_1px_0_rgb(255_255_255/0.16)]";
+
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-95",
-  secondary: "bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80",
-  outline: "border border-border bg-transparent text-foreground font-medium hover:bg-muted",
+  primary: cn("bg-primary text-primary-foreground font-semibold hover:bg-primary/90", RAISED),
+  secondary: "bg-secondary text-secondary-foreground font-medium hover:bg-secondary/70",
+  outline: "border border-border bg-card text-foreground font-medium shadow-[0_1px_2px_rgb(16_24_40/0.05)] hover:bg-muted",
   ghost: "bg-transparent text-foreground font-medium hover:bg-muted",
-  destructive: "bg-destructive text-destructive-foreground font-semibold shadow-sm hover:opacity-95",
+  destructive: cn("bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90", RAISED),
   "destructive-ghost": "bg-transparent text-destructive font-medium hover:bg-destructive/10",
 };
 
@@ -30,7 +33,7 @@ const SIZES: Record<ButtonSize, string> = {
 
 export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md") {
   return cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full transition-[background-color,box-shadow,transform,opacity] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100",
     focusRing,
     VARIANTS[variant],
     SIZES[size],

@@ -6,6 +6,7 @@ import { app } from '@bsky/sdk/lexicons';
 import { RichText } from '@bsky/sdk/richtext';
 import { Platform } from '../../../../common/enums/platform.enum.js';
 import type {
+  AccountStats,
   PlatformProvider,
   PostMetrics,
   ProviderCapabilities,
@@ -104,6 +105,24 @@ export class BlueskyProvider implements PlatformProvider<BlueskyCredentialsDto> 
         displayName: profile.displayName || profile.handle,
         profileUrl: `https://bsky.app/profile/${profile.handle}`,
         avatarUrl: profile.avatar,
+      };
+    });
+  }
+
+  fetchAccountStats(credentials: BlueskyCredentialsDto): Promise<AccountStats> {
+    return this.clients.withClient(credentials, async (client, session) => {
+      const p = await client.call(app.bsky.actor.getProfile, {
+        actor: session.did,
+      });
+      return {
+        followers: p.followersCount,
+        following: p.followsCount,
+        posts: p.postsCount,
+        raw: {
+          followersCount: p.followersCount,
+          followsCount: p.followsCount,
+          postsCount: p.postsCount,
+        },
       };
     });
   }

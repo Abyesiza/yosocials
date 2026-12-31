@@ -8,6 +8,9 @@ export interface MastodonAccount {
   display_name: string;
   url: string;
   avatar: string;
+  followers_count?: number;
+  following_count?: number;
+  statuses_count?: number;
 }
 
 export interface MastodonStatus {

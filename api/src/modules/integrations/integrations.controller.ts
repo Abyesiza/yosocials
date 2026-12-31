@@ -19,6 +19,7 @@ export class IntegrationsController {
       maxTextLength: p.capabilities.maxTextLength,
       lengthUnit: p.capabilities.lengthUnit,
       supportsMetrics: p.capabilities.supportsMetrics,
+      tracksAudience: 'fetchAccountStats' in p,
       connect: p.capabilities.connect,
       available: p.oauth?.isConfigured() ?? true,
       media: p.capabilities.media ?? null,

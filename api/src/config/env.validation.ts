@@ -117,19 +117,23 @@ export class EnvironmentVariables {
   @IsUrl({ require_tld: false, require_protocol: true })
   TIKTOK_REDIRECT_URI?: string;
 
-  /** Comma-separated scopes; each must be added to the TikTok app. */
+  /**
+   * Comma-separated scopes; each must be added to the TikTok app. Add
+   * video.collab once TikTok approves it, to offer collab posts.
+   * (discovery.cml.read is app-level and isn't requested from creators.)
+   */
   @IsString()
   TIKTOK_SCOPES =
-    'user.info.basic,user.info.profile,video.publish,video.upload,video.list';
+    'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list';
 
   /**
-   * Whether TikTok has audited the app for Direct Post. Until then TikTok only
-   * takes “Only me” posts from private accounts, from up to 5 creators a day;
-   * inbox uploads aren't limited. Set true once the audit passes.
+   * Whether TikTok has audited the app for Direct Post (passed December 2026).
+   * Set false only for an unaudited app, such as a sandbox: TikTok then takes
+   * “Only me” posts from private accounts only, from up to 5 creators a day.
    */
   @Transform(toBoolean)
   @IsBoolean()
-  TIKTOK_DIRECT_POST_AUDITED = false;
+  TIKTOK_DIRECT_POST_AUDITED = true;
 
   /** X app OAuth 2.0 credentials from console.x.com. X stays unavailable until all three are set. */
   @IsOptional()

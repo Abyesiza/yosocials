@@ -7,6 +7,17 @@ const initialsOf = (name: string) =>
     .map((s) => s[0]?.toUpperCase())
     .join("") || "?";
 
+// Soft tints with dark text (all AA); a name always gets the same one.
+const TINTS = [
+  "bg-[#e0edff] text-[#0b4fb3]",
+  "bg-[#dcfce7] text-[#166534]",
+  "bg-[#fef3c7] text-[#92400e]",
+  "bg-[#ffe4e6] text-[#9f1239]",
+  "bg-[#ede9fe] text-[#5b21b6]",
+  "bg-[#ccfbf1] text-[#115e59]",
+];
+const tintOf = (name: string) => TINTS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
+
 /** Avatar with an optional story-style ring in the logo's colors. */
 export function Avatar({
   name,
@@ -21,7 +32,7 @@ export function Avatar({
 }) {
   const inner = (
     <span
-      className="flex items-center justify-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground"
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ${src ? "bg-muted" : tintOf(name)}`}
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {src ? (

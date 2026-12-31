@@ -5,6 +5,7 @@ import {
   requestJson,
 } from '../../../../common/http/http-client.js';
 import type {
+  AccountStats,
   PlatformProvider,
   PostMetrics,
   ProviderCapabilities,
@@ -93,6 +94,25 @@ export class MastodonProvider implements PlatformProvider<MastodonCredentialsDto
       displayName: account.display_name || account.username,
       profileUrl: account.url,
       avatarUrl: account.avatar,
+    };
+  }
+
+  async fetchAccountStats(
+    credentials: MastodonCredentialsDto,
+  ): Promise<AccountStats> {
+    const a = await requestJson<MastodonAccount>(
+      this.url(credentials, '/api/v1/accounts/verify_credentials'),
+      { headers: this.auth(credentials) },
+    );
+    return {
+      followers: a.followers_count,
+      following: a.following_count,
+      posts: a.statuses_count,
+      raw: {
+        followers_count: a.followers_count,
+        following_count: a.following_count,
+        statuses_count: a.statuses_count,
+      },
     };
   }
 

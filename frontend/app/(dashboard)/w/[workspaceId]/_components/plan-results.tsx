@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LuCalendarDays, LuCircleCheck } from "react-icons/lu";
+import { LuCalendarDays, LuCalendarRange, LuCircleCheck } from "react-icons/lu";
 import { Button, ButtonLink, EmptyState, ErrorNote } from "@/app/components/ui";
 import { api } from "@/app/lib/api/client";
 import type { PlanResult, PlatformInfo, Post, PostTarget } from "@/app/lib/api/types";
@@ -41,7 +41,7 @@ export function PlanResults({
   const zone = result?.timeZone ?? "UTC";
   const days = useMemo(() => (result ? agenda(result.posts, zone) : []), [result, zone]);
 
-  if (!result) return <EmptyState title="Your plan appears here" body="Review each post and its time, then approve it. Nothing is posted until you approve it." />;
+  if (!result) return <EmptyState icon={<LuCalendarRange />} title="Your plan appears here" body="Review each post and its time, then approve it. Nothing is posted until you approve it." />;
 
   const drafts = result.posts.filter((p) => p.targets.some((t) => t.status === "draft"));
   const scheduled = result.posts.flatMap((p) => p.targets).filter((t) => t.status === "scheduled").length;

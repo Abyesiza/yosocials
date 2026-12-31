@@ -5,25 +5,29 @@
 
 :root {
   --background: 0 0% 100%;
-  --foreground: 0 0% 15%;
-  --muted: 240 4.8% 95.9%;
-  /* Darker than the stock 46.1% so muted text on muted surfaces stays AA. */
-  --muted-foreground: 240 3.8% 42%;
+  /* App canvas behind cards: a cool off-white, so white cards read as raised. */
+  --canvas: 220 25% 97.5%;
+  --foreground: 222 24% 12%;
+  --muted: 220 16% 95.5%;
+  /* 5.9:1 on white, 5.5:1 on the canvas and on muted surfaces (AA). */
+  --muted-foreground: 220 9% 38%;
   --primary: 214 89% 45%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 10% 3.9%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 10% 3.9%;
+  --secondary: 220 16% 95.5%;
+  --secondary-foreground: 222 24% 12%;
+  --accent: 214 100% 97%;
+  --accent-foreground: 214 89% 38%;
   --destructive: 349 74% 46%;
   --destructive-foreground: 0 0% 100%;
   --success: 142 72% 26%;
   --warning: 32 95% 30%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
+  --border: 220 14% 90%;
+  --input: 220 13% 86%;
   --ring: 214 89% 45%;
   --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
+  --card-foreground: 222 24% 12%;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-elevated: 0 4px 6px -2px rgb(16 24 40 / 0.04), 0 12px 24px -4px rgb(16 24 40 / 0.08);
   /* Soft, rounded corners (the owner's choice over the standards' crisp 6px). */
   --radius: 0.75rem;
 
@@ -36,6 +40,7 @@
 
 .dark {
   --background: 0 0% 15%;
+  --canvas: 240 30% 12%;
   --foreground: 0 0% 95%;
   --muted: 240 33% 19%;
   --muted-foreground: 240 5% 64.9%;
@@ -55,10 +60,15 @@
   --ring: 214 89% 65%;
   --card: 240 33% 17%;
   --card-foreground: 0 0% 95%;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-elevated: 0 12px 24px -4px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
   --color-background: hsl(var(--background));
+  --color-canvas: hsl(var(--canvas));
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
   --color-foreground: hsl(var(--foreground));
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -93,6 +103,8 @@ body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
 }
 
 .section-label {

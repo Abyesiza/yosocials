@@ -5,6 +5,8 @@ import { LuExternalLink, LuRefreshCw, LuTrash2 } from "react-icons/lu";
 import { Avatar, Badge, Button, Card, ErrorNote, PlatformIcon, platformLabel } from "@/app/components/ui";
 import { api } from "@/app/lib/api/client";
 import type { Account, AccountPersona } from "@/app/lib/api/types";
+import { AccountAudience } from "./audience";
+import { TikTokCollabEntry } from "./tiktok-stats";
 import { useWorkspace } from "./workspace-context";
 
 const PERSONA: Record<AccountPersona, string> = { individual: "Person", influencer: "Creator", company: "Brand" };
@@ -51,6 +53,8 @@ export function AccountCard({ account, onChange }: { account: Account; onChange:
         {account.status === "needs_reconnect" ? <Badge variant="destructive">Needs reconnecting</Badge> : <Badge variant="success">Connected</Badge>}
       </div>
       {account.lastError && <p className="mt-3 text-xs text-destructive">{account.lastError}</p>}
+      {account.status === "active" && <AccountAudience accountId={account.id} />}
+      {account.platform === "tiktok" && account.status === "active" && <TikTokCollabEntry accountId={account.id} />}
       {can("admin") && (
         <div className="mt-4 flex gap-2 border-t border-border pt-4">
           <Button size="sm" variant="outline" loading={busy === "verify"} onClick={() => run("verify", () => api(`${base}/accounts/${account.id}/verify`, { method: "POST" }))}>

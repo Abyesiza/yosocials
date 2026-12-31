@@ -2,46 +2,20 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { LuCalendarClock, LuTriangleAlert } from "react-icons/lu";
 import { Avatar, Card, CardHeader, cn, focusRing, PlatformIcon } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { useApi } from "@/app/lib/api/client";
-import type { FeedItem, Overview, Paginated, Post } from "@/app/lib/api/types";
-import { compact, dateTime } from "@/app/lib/format";
+import type { FeedItem, Paginated, Post } from "@/app/lib/api/types";
+import { dateTime } from "@/app/lib/format";
 import { useWorkspace } from "./workspace-context";
 
 export function FeedRail() {
   return (
-    <aside className="space-y-6 2xl:sticky 2xl:top-24 2xl:self-start">
+    <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
       <NeedsAttention />
-      <ThisWeek />
       <UpNext />
     </aside>
-  );
-}
-
-function ThisWeek() {
-  const { base, href } = useWorkspace();
-  const { data } = useApi<Overview>(`${base}/analytics/overview?days=7`);
-  const stats = [
-    ["Posts", data?.totals.posts],
-    ["Engagement", data?.totals.engagement],
-    ["Likes", data?.totals.likes],
-    ["Replies", data?.totals.replies],
-  ] as const;
-  return (
-    <Card>
-      <CardHeader title="Last 7 days" action={<Link href={href("/analytics")} className="text-xs font-semibold text-primary hover:underline">View analytics</Link>} />
-      <dl className="grid grid-cols-2 gap-px bg-border">
-        {stats.map(([label, value]) => (
-          <div key={label} className="bg-card px-5 py-4">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
-              {data ? compact(value) : <Bone className="h-6 w-12" />}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
   );
 }
 
@@ -52,8 +26,8 @@ function NeedsAttention() {
   const rows = (data?.items ?? []).flatMap((post) => post.targets.filter((t) => t.status === "failed").map((target) => ({ post, target })));
   if (rows.length === 0) return null;
   return (
-    <Card className="border-destructive/40">
-      <CardHeader title="Needs attention" action={<span className="text-xs text-muted-foreground">{data!.total} {data!.total === 1 ? "post" : "posts"}</span>} />
+    <Card className="border-destructive/30">
+      <CardHeader title="Needs attention" icon={<LuTriangleAlert />} action={<span className="text-xs text-muted-foreground">{data!.total} {data!.total === 1 ? "post" : "posts"}</span>} />
       <ul className="divide-y divide-border">
         {rows.slice(0, 5).map(({ post, target }) => (
           <li key={target.id}>
@@ -85,7 +59,7 @@ function UpNext() {
 
   return (
     <Card>
-      <CardHeader title="Up next" action={<Link href={href("/calendar")} className="text-xs font-semibold text-primary hover:underline">View calendar</Link>} />
+      <CardHeader title="Up next" description="The next 7 days" icon={<LuCalendarClock />} action={<Link href={href("/calendar")} className="text-xs font-semibold text-primary hover:underline">View calendar</Link>} />
       {!data && <div className="space-y-3 p-5"><Bone className="h-10 w-full" /><Bone className="h-10 w-full" /></div>}
       {data && upcoming.length === 0 && <p className="px-5 py-4 text-sm text-muted-foreground">Nothing scheduled for the next 7 days.</p>}
       <ul className="divide-y divide-border">

@@ -4,7 +4,8 @@ import {
   errorMessages,
 } from '../../common/http/error-message.js';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
+import type { Platform } from '../../common/enums/platform.enum.js';
 import { PlatformApiError } from '../../common/http/http-client.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { AccountStatus } from '../accounts/enums/account-status.enum.js';
@@ -20,6 +21,11 @@ const MAX_ATTEMPTS = 3;
 const BATCH_SIZE = 20;
 /** A target stuck in `publishing` this long was interrupted mid-send. */
 const STUCK_AFTER_MINUTES = 10;
+/**
+ * With Inngest, each processing target is followed by its own job for about
+ * an hour (check-publish); the sweep takes over after that.
+ */
+export const FOLLOWED_FOR_MINUTES = 70;
 /** How long to keep checking a platform's asynchronous publish (TikTok inbox drafts). */
 const PROCESSING_WINDOW_DAYS = 7;
 /**
@@ -173,10 +179,17 @@ export class PublishingService {
     scope: { workspaceId: string; postId: string } | null = null,
   ): Promise<PublishOutcome[]> {
     if (scope) await this.posts.findOne(scope.workspaceId, scope.postId);
+    // Recent sends have their own check-publish job; the sweep checks the rest.
+    const followed = !scope && this.jobs.enabled;
     const processing = await this.targets.find({
       where: {
         status: TargetStatus.Processing,
         ...(scope && { postId: scope.postId }),
+        ...(followed && {
+          publishedAt: LessThan(
+            new Date(Date.now() - FOLLOWED_FOR_MINUTES * 60_000),
+          ),
+        }),
       },
       relations: { account: true },
       take: scope ? undefined : BATCH_SIZE * 5,
@@ -186,6 +199,59 @@ export class PublishingService {
       outcomes.push(await this.syncOne(target));
     }
     return outcomes;
+  }
+
+  /**
+   * One check-publish step: asks the platform about a processing target.
+   * Null once it's no longer processing (settled, or changed by a person).
+   */
+  async checkProcessing(targetId: string): Promise<TargetStatus | null> {
+    const target = await this.targets.findOne({
+      where: { id: targetId, status: TargetStatus.Processing },
+      relations: { account: true },
+    });
+    if (!target) return null;
+    const { status } = await this.syncOne(target);
+    return status === TargetStatus.Processing ? status : null;
+  }
+
+  /** A platform's webhook reported news about a publish: check it now instead of at the next sweep. */
+  async syncPublish(
+    platform: Platform,
+    publishId: string,
+  ): Promise<PublishOutcome[]> {
+    const targets = await this.targets.find({
+      where: {
+        externalId: publishId,
+        status: TargetStatus.Processing,
+        account: { platform },
+      },
+      relations: { account: true },
+    });
+    const outcomes: PublishOutcome[] = [];
+    for (const target of targets) outcomes.push(await this.syncOne(target));
+    return outcomes;
+  }
+
+  /** The platform took a published post out of public view (removed, made private, moderated). */
+  async noteNoLongerPublic(
+    platform: Platform,
+    externalId: string,
+  ): Promise<number> {
+    const targets = await this.targets.find({
+      where: {
+        externalId,
+        status: TargetStatus.Published,
+        account: { platform },
+      },
+      relations: { account: true },
+    });
+    for (const target of targets) {
+      await this.targets.update(target.id, {
+        lastError: `This post is no longer public on ${this.registry.get(platform).displayName}. It may have been removed, made private, or taken down by moderation.`,
+      });
+    }
+    return targets.length;
   }
 
   private async syncOne(target: PostTarget): Promise<PublishOutcome> {
@@ -336,6 +402,9 @@ export class PublishingService {
         lastError: null,
       });
       this.logger.log(`Sent ${target.id} to ${account.platform} (${status})`);
+      if (status === TargetStatus.Processing) {
+        await this.jobs.targetProcessing(target, result.publishedAt);
+      }
       return { targetId: target.id, status };
     } catch (error) {
       await this.accounts.recordFailure(account, error);

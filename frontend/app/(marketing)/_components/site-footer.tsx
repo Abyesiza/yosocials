@@ -32,7 +32,7 @@ export function SiteFooter() {
 }
 
 // Cached so the static shell can include it; the year only changes at rebuild.
-async function CopyrightYear() {
+export async function CopyrightYear() {
   "use cache";
   return new Date().getFullYear();
 }

@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
 import type { Platform } from '../../common/enums/platform.enum.js';
+import { JobQueue } from '../jobs/job-queue.service.js';
 import { CryptoService } from '../../common/crypto/crypto.service.js';
 import { PlatformApiError } from '../../common/http/http-client.js';
 import type {
@@ -35,6 +36,7 @@ export class AccountsService {
     private readonly registry: IntegrationsRegistry,
     private readonly crypto: CryptoService,
     private readonly states: OAuthStateService,
+    private readonly jobs: JobQueue,
   ) {}
 
   /**
@@ -137,6 +139,7 @@ export class AccountsService {
       encryptedCredentials: this.crypto.encryptJson(credentials),
     });
     const saved = await this.accounts.save(account);
+    await this.jobs.accountConnected(saved.id);
     return this.findOne(workspaceId, saved.id);
   }
 
@@ -249,6 +252,18 @@ export class AccountsService {
         'We couldn’t find that account in this workspace.',
       );
     return this.crypto.decryptJson<object>(row.encryptedCredentials);
+  }
+
+  /** The platform said the person withdrew access (e.g. a TikTok deauthorization webhook). */
+  async markRevoked(platform: Platform, externalId: string): Promise<number> {
+    const result = await this.accounts.update(
+      { platform, externalId },
+      {
+        status: AccountStatus.NeedsReconnect,
+        lastError: `Access to this account was removed in ${this.registry.get(platform).displayName}. Reconnect it to keep posting.`,
+      },
+    );
+    return result.affected ?? 0;
   }
 
   /** Marks the account for reconnecting when the platform rejected its auth. */

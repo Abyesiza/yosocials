@@ -119,7 +119,7 @@ export function PlanFormFields({
           <a href={TIKTOK_SOUNDS} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">
             TikTok Creative Center<span className="sr-only"> (opens in a new tab)</span>
           </a>{" "}
-          shows which sounds are trending. TikTok doesn’t let apps choose sounds, so we can’t add one for you.
+          shows which sounds are trending. AI suggests a mood or genre; you pick the sound.
         </p>
       )}
     </>

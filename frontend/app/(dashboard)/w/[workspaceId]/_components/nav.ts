@@ -15,17 +15,20 @@ export interface NavItem {
   path: string;
   Icon: IconType;
   role?: WorkspaceRole;
+  group: "Publish" | "Insights" | "Manage";
 }
 
 export const NAV: NavItem[] = [
-  { label: "Home", path: "", Icon: LuHouse },
-  { label: "Calendar", path: "/calendar", Icon: LuCalendarDays },
-  { label: "Create", path: "/create", Icon: LuSquarePlus, role: "editor" },
-  { label: "Plan with AI", path: "/plan", Icon: LuSparkles, role: "editor" },
-  { label: "Analytics", path: "/analytics", Icon: LuChartColumn },
-  { label: "Accounts", path: "/accounts", Icon: LuLink2 },
-  { label: "Settings", path: "/settings", Icon: LuSettings },
+  { label: "Home", path: "", Icon: LuHouse, group: "Publish" },
+  { label: "Calendar", path: "/calendar", Icon: LuCalendarDays, group: "Publish" },
+  { label: "Create", path: "/create", Icon: LuSquarePlus, role: "editor", group: "Publish" },
+  { label: "Plan with AI", path: "/plan", Icon: LuSparkles, role: "editor", group: "Publish" },
+  { label: "Analytics", path: "/analytics", Icon: LuChartColumn, group: "Insights" },
+  { label: "Accounts", path: "/accounts", Icon: LuLink2, group: "Manage" },
+  { label: "Settings", path: "/settings", Icon: LuSettings, group: "Manage" },
 ];
+
+export const NAV_GROUPS = ["Publish", "Insights", "Manage"] as const;
 
 export const TOGGLE_SIDEBAR = "toggle-sidebar";
 

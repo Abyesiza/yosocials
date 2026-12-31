@@ -61,4 +61,7 @@ export class MetricPointDto {
 export class RefreshResponseDto {
   @ApiProperty({ description: 'Targets whose metrics were captured' })
   captured: number;
+
+  @ApiProperty({ description: 'Accounts whose audience numbers were read' })
+  accounts: number;
 }

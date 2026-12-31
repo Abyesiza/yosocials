@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { plainToInstance, type ClassConstructor } from 'class-transformer';
-import { validate } from 'class-validator';
+import { validate, type ValidationError } from 'class-validator';
 
 /**
  * Turns untrusted credentials input into a validated instance of a provider's
@@ -24,9 +24,14 @@ export async function parseCredentialsDto<T extends object>(
     forbidNonWhitelisted: true,
   });
   if (errors.length > 0) {
-    throw new BadRequestException([
-      ...new Set(errors.flatMap((e) => Object.values(e.constraints ?? {}))),
-    ]);
+    throw new BadRequestException([...new Set(messagesOf(errors))]);
   }
   return instance;
+}
+
+function messagesOf(errors: ValidationError[]): string[] {
+  return errors.flatMap((e) => [
+    ...Object.values(e.constraints ?? {}),
+    ...messagesOf(e.children ?? []),
+  ]);
 }

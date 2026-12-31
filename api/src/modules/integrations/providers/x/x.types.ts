@@ -39,6 +39,12 @@ export interface XUser {
   name: string;
   username: string;
   profile_image_url?: string;
+  public_metrics?: {
+    followers_count: number;
+    following_count: number;
+    tweet_count: number;
+    listed_count?: number;
+  };
 }
 
 export interface XPost {

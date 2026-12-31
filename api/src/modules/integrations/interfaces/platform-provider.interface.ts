@@ -199,6 +199,21 @@ export interface PostMetrics {
 }
 
 /**
+ * Audience numbers for a whole account at one moment. As with PostMetrics,
+ * a field is `undefined` when the platform doesn't expose it.
+ */
+export interface AccountStats {
+  /** Followers, subscribers or channel members. */
+  followers?: number;
+  following?: number;
+  /** Posts, videos or messages on the account. */
+  posts?: number;
+  /** Likes the account's content has received in total (TikTok). */
+  likes?: number;
+  raw: Record<string, unknown>;
+}
+
+/**
  * One implementation per platform. Providers are stateless: credentials are
  * decrypted by the caller and passed in on every call.
  *
@@ -247,4 +262,7 @@ export interface PlatformProvider<TCredentials extends object = object> {
     credentials: TCredentials,
     externalIds: string[],
   ): Promise<Map<string, PostMetrics>>;
+
+  /** Account-level audience numbers, tracked over time. Absent: the platform shares none. */
+  fetchAccountStats?(credentials: TCredentials): Promise<AccountStats>;
 }

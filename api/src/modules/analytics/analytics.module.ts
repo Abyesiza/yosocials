@@ -6,18 +6,25 @@ import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { PostsModule } from '../posts/posts.module.js';
 import { AnalyticsController } from './analytics.controller.js';
 import { AnalyticsService } from './analytics.service.js';
+import { SocialAccount } from '../accounts/entities/social-account.entity.js';
+import { AudienceService } from './audience.service.js';
+import { AccountStatSnapshot } from './entities/account-stat-snapshot.entity.js';
 import { PostMetricSnapshot } from './entities/post-metric-snapshot.entity.js';
 
 @Module({
   imports: [
     WorkspacesModule,
-    TypeOrmModule.forFeature([PostMetricSnapshot]),
+    TypeOrmModule.forFeature([
+      PostMetricSnapshot,
+      AccountStatSnapshot,
+      SocialAccount,
+    ]),
     PostsModule,
     AccountsModule,
     IntegrationsModule,
   ],
   controllers: [AnalyticsController],
-  providers: [AnalyticsService],
-  exports: [AnalyticsService],
+  providers: [AnalyticsService, AudienceService],
+  exports: [AnalyticsService, AudienceService],
 })
 export class AnalyticsModule {}

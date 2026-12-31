@@ -365,9 +365,11 @@ describe('Aby Socials API', () => {
   });
 
   it('captures metrics and reports them in analytics', async () => {
-    await api.post('/analytics/refresh').expect(200, { captured: 2 });
+    const first = await api.post('/analytics/refresh').expect(200);
+    expect(first.body.captured).toBe(2);
     // Second refresh inside the 30-minute window is a no-op.
-    await api.post('/analytics/refresh').expect(200, { captured: 0 });
+    const again = await api.post('/analytics/refresh').expect(200);
+    expect(again.body.captured).toBe(0);
 
     const overview = await api.get('/analytics/overview?days=7').expect(200);
     expect(overview.body.totals).toEqual({

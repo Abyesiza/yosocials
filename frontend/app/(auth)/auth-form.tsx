@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { Button, Field, Input } from "@/app/components/ui";
+import { Button, Field, Input, PasswordInput, PasswordStrength } from "@/app/components/ui";
 import { authCall } from "@/app/lib/api/client";
 import { FormError, submitWithErrors } from "@/app/lib/forms";
 import { signInSchema, signUpSchema } from "@/app/lib/validation/schemas";
@@ -23,12 +23,15 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const form = useForm<SignUpInput, unknown, z.output<typeof signUpSchema>>({
     // Sign-in only validates the fields it renders.
     resolver: zodResolver((signup ? signUpSchema : signInSchema) as typeof signUpSchema),
-    defaultValues: { name: "", email: "", password: "", workspaceName: "" },
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "", workspaceName: "" },
   });
   const { errors, isSubmitting } = form.formState;
+  const password = useWatch({ control: form.control, name: "password" });
 
   const onSubmit = submitWithErrors(form, async (values) => {
-    await authCall(mode, values);
+    // The confirmation only checks typing; the API takes the password once.
+    const { name, email, password, workspaceName } = values;
+    await authCall(mode, signup ? { name, email, password, workspaceName } : { email, password });
     router.replace(next);
     router.refresh();
   });
@@ -36,11 +39,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const switchHref = `${signup ? "/signin" : "/signup"}${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`;
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      {signup && (
-        <p className="pb-1 text-center text-sm font-medium text-muted-foreground">
-          Sign up to plan, post and track every platform in one place.
+      <div className="pb-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{signup ? "Create your account" : "Welcome back"}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {signup ? "Plan, post and track every platform in one place." : "Log in to plan, publish and track your posts."}
         </p>
-      )}
+      </div>
       {signup && (
         <Field label="Name" error={errors.name?.message}>
           <Input autoComplete="name" aria-invalid={Boolean(errors.name)} {...form.register("name")} />
@@ -49,9 +53,15 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       <Field label="Email" error={errors.email?.message}>
         <Input type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} {...form.register("email")} />
       </Field>
-      <Field label="Password" hint={signup ? "At least 8 characters." : undefined} error={errors.password?.message}>
-        <Input type="password" autoComplete={signup ? "new-password" : "current-password"} aria-invalid={Boolean(errors.password)} {...form.register("password")} />
+      <Field label="Password" hint={signup ? "At least 8 characters. A short phrase is easy to remember and hard to guess." : undefined} error={errors.password?.message}>
+        <PasswordInput autoComplete={signup ? "new-password" : "current-password"} aria-invalid={Boolean(errors.password)} {...form.register("password")} />
+        {signup && <PasswordStrength value={password ?? ""} />}
       </Field>
+      {signup && (
+        <Field label="Confirm password" error={errors.confirmPassword?.message}>
+          <PasswordInput autoComplete="new-password" aria-invalid={Boolean(errors.confirmPassword)} {...form.register("confirmPassword")} />
+        </Field>
+      )}
       {signup && (
         <Field label="Workspace name (optional)" hint="You can rename it later." error={errors.workspaceName?.message}>
           <Input placeholder="Acme Marketing" {...form.register("workspaceName")} />

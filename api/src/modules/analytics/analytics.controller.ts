@@ -8,7 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CurrentWorkspace,
   RequireRole,
@@ -17,6 +17,7 @@ import {
 import { WorkspaceRole } from '../workspaces/enums/workspace-role.enum.js';
 import type { WorkspaceContext } from '../workspaces/interfaces/workspace-context.interface.js';
 import { AnalyticsService } from './analytics.service.js';
+import { AudienceService, type AudienceReport } from './audience.service.js';
 import {
   MetricPointDto,
   OverviewQueryDto,
@@ -28,7 +29,10 @@ import {
 @WorkspaceScoped()
 @Controller('workspaces/:workspaceId/analytics')
 export class AnalyticsController {
-  constructor(private readonly analytics: AnalyticsService) {}
+  constructor(
+    private readonly analytics: AnalyticsService,
+    private readonly audience: AudienceService,
+  ) {}
 
   @Get('overview')
   @ApiOkResponse({ type: OverviewResponseDto })
@@ -37,6 +41,18 @@ export class AnalyticsController {
     @Query() query: OverviewQueryDto,
   ): Promise<OverviewResponseDto> {
     return this.analytics.overview(ws.workspaceId, query.days);
+  }
+
+  @Get('audience')
+  @ApiOperation({
+    summary:
+      'Followers, following and posts per account, with the change over the period and a daily series',
+  })
+  audienceReport(
+    @CurrentWorkspace() ws: WorkspaceContext,
+    @Query() query: OverviewQueryDto,
+  ): Promise<AudienceReport> {
+    return this.audience.report(ws.workspaceId, query.days);
   }
 
   @Get('targets/:targetId/history')
@@ -55,6 +71,8 @@ export class AnalyticsController {
   async refresh(
     @CurrentWorkspace() ws: WorkspaceContext,
   ): Promise<RefreshResponseDto> {
-    return { captured: await this.analytics.collectDue(ws.workspaceId) };
+    const captured = await this.analytics.collectDue(ws.workspaceId);
+    const accounts = await this.audience.collectDue(ws.workspaceId);
+    return { captured, accounts };
   }
 }

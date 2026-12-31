@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { LuCalendarDays, LuRefreshCw } from "react-icons/lu";
-import { Button, ButtonLink, Card, CardHeader, ErrorNote, Field, Select, Textarea } from "@/app/components/ui";
+import { Badge, Button, ButtonLink, Card, CardHeader, ErrorNote, Field, Select, Textarea } from "@/app/components/ui";
 import { Bone } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Account, Autopilot } from "@/app/lib/api/types";
@@ -80,7 +80,7 @@ function AutopilotForm({ pilot, accounts, onSaved }: { pilot: Autopilot; account
 
   return (
     <Card>
-      <CardHeader title="Autopilot" action={<span className={pilot.enabled ? "text-xs font-semibold text-success" : "text-xs text-muted-foreground"}>{pilot.enabled ? "On" : "Off"}</span>} />
+      <CardHeader title="Autopilot" description="Keeps your calendar planned ahead" icon={<LuRefreshCw />} action={<Badge dot variant={pilot.enabled ? "success" : "secondary"}>{pilot.enabled ? "On" : "Off"}</Badge>} />
       <div className="space-y-5 p-6">
         <p className="text-sm text-muted-foreground">
           Keeps your next {form.weeksAhead} weeks planned. Every morning, AI fills the weeks that are mostly empty, building around posts already on the calendar. Everything it writes is a draft: nothing is posted until you approve it.

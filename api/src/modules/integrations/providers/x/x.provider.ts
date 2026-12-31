@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Platform } from '../../../../common/enums/platform.enum.js';
 import { PlatformApiError } from '../../../../common/http/http-client.js';
 import type {
+  AccountStats,
   OAuthConnector,
   PlatformProvider,
   PostMetrics,
@@ -123,6 +124,19 @@ export class XProvider implements PlatformProvider<XCredentials> {
       displayName: user!.name || user!.username,
       profileUrl: `https://x.com/${user!.username}`,
       avatarUrl: user!.profile_image_url,
+    };
+  }
+
+  async fetchAccountStats({ userId }: XCredentials): Promise<AccountStats> {
+    const { data: user } = await this.api.call<XUser>(userId, '/2/users/me', {
+      query: { 'user.fields': 'public_metrics' },
+    });
+    const m = user?.public_metrics;
+    return {
+      followers: m?.followers_count,
+      following: m?.following_count,
+      posts: m?.tweet_count,
+      raw: { ...m },
     };
   }
 

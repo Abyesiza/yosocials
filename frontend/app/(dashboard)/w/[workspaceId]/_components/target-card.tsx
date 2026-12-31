@@ -8,6 +8,7 @@ import { compact, dateTime, toLocalInput } from "@/app/lib/format";
 import { EngagementHistory } from "./engagement-history";
 import { filesFor, MediaGallery, useTakesMedia } from "./media-gallery";
 import { ChangeTime } from "./schedule-suggestions";
+import { CollabStatus } from "./tiktok-collab";
 import { describeTikTok, TikTokSettings, useDisclosure, type MediaSummary } from "./tiktok-settings";
 
 export const EDITABLE = ["draft", "scheduled", "failed"];
@@ -93,6 +94,9 @@ export function TargetCard({
       )}
       {takesMedia && <MediaGallery files={filesFor(postMedia, account.platform)} platform={account.platform} className="mt-3" />}
       {tiktok && !editing && <p className="mt-3 text-xs text-muted-foreground">{describeTikTok(saved)}</p>}
+      {tiktok && !editing && Boolean(saved?.collabInvitees?.length) && target.platformPostId && /^\d+$/.test(target.platformPostId) && (
+        <CollabStatus accountId={account.id} itemId={target.platformPostId} />
+      )}
       {target.lastError && (
         <p className={`mt-3 text-xs ${target.status === "processing" ? "text-warning" : "text-destructive"}`}>{target.lastError}</p>
       )}

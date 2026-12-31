@@ -55,7 +55,7 @@ export function AccountsView() {
               >
                 <PlatformIcon platform={p.platform} size={26} />
                 {p.displayName}
-                <span className="text-[11px] font-normal text-muted-foreground">{p.supportsMetrics ? "Posts and analytics" : "Posts only"}</span>
+                <span className="text-[11px] font-normal text-muted-foreground">{p.supportsMetrics ? "Posts and analytics" : p.tracksAudience ? "Posts and subscribers" : "Posts only"}</span>
               </button>
             ))}
           </div>

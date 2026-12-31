@@ -10,7 +10,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
       <DashboardSidebar />
-      <div className="flex min-h-screen min-w-0 flex-col md:pl-64">
+      <div className="flex min-h-screen min-w-0 flex-col bg-canvas md:pl-64">
         <DashboardTopBar />
         <main id="main" className="flex-1 px-4 py-6 md:px-8 md:py-8 xl:px-10">
           <MissingGuard>{children}</MissingGuard>

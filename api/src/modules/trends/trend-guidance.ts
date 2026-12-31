@@ -3,7 +3,7 @@ import { Platform } from '../../common/enums/platform.enum.js';
 /** Per-platform advice for prompts that use trends, covering what each platform does and doesn't let us know. */
 export const TREND_GUIDANCE: Partial<Record<Platform, string>> = {
   [Platform.TikTok]:
-    'There is no legitimate way for apps to see trending TikTok sounds, and business accounts may only use sounds from TikTok’s Commercial Music Library. Suggest formats, hooks and hashtags, and tell the person to pick a sound from the Commercial Music Library in the TikTok app (TikTok Creative Center shows what’s trending).',
+    'Business accounts may only use sounds from TikTok’s Commercial Music Library. For videos posted directly, Aby Socials lets the person pick a trending Commercial Music Library track in the composer, so suggest a sound mood or genre that fits (not a specific copyrighted song), plus formats, hooks and hashtags.',
   [Platform.X]:
     'X’s own trending topics aren’t included, so lean on the other signals. Keep hashtags to 1 or 2, and only where people already use them.',
   [Platform.Mastodon]:

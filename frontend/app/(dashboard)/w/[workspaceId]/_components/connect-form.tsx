@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { Button, Card, Field, Input, PlatformIcon, platformLabel, Select, Textarea } from "@/app/components/ui";
+import { Button, Card, Field, Input, PasswordInput, PlatformIcon, platformLabel, Select, Textarea } from "@/app/components/ui";
 import { api } from "@/app/lib/api/client";
 import type { Platform } from "@/app/lib/api/types";
 import { FormError, submitWithErrors } from "@/app/lib/forms";
@@ -55,13 +55,29 @@ export function ConnectForm({ platform, onDone }: { platform: Platform; onDone: 
         <div className="grid gap-4 md:grid-cols-2">
           {spec.fields.map((f) => (
             <Field key={f.name} label={f.label} error={errors.credentials?.[f.name]?.message}>
-              <Input
-                type={f.secret ? "password" : "text"}
-                placeholder={f.placeholder}
-                autoComplete="off"
-                aria-invalid={Boolean(errors.credentials?.[f.name])}
-                {...form.register(`credentials.${f.name}`)}
-              />
+              {f.secret ? (
+                <PasswordInput
+                  secret
+                  what={f.label.toLowerCase()}
+                  placeholder={f.placeholder}
+                  // Not a login password: keep password managers from offering to save or fill it.
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  aria-invalid={Boolean(errors.credentials?.[f.name])}
+                  {...form.register(`credentials.${f.name}`, { setValueAs: (v: string) => v.trim() })}
+                />
+              ) : (
+                <Input
+                  type="text"
+                  placeholder={f.placeholder}
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  aria-invalid={Boolean(errors.credentials?.[f.name])}
+                  {...form.register(`credentials.${f.name}`, { setValueAs: (v: string) => v.trim() })}
+                />
+              )}
             </Field>
           ))}
         </div>

@@ -52,6 +52,9 @@ export async function startTestApp(
     TIKTOK_CLIENT_KEY: 'test-client-key',
     TIKTOK_CLIENT_SECRET: 'test-client-secret',
     TIKTOK_REDIRECT_URI: 'https://abysocials.test/integrations/tiktok/callback',
+    TIKTOK_SCOPES:
+      'user.info.basic,user.info.profile,user.info.stats,video.publish,video.upload,video.list',
+    TIKTOK_DIRECT_POST_AUDITED: 'true',
     X_CLIENT_ID: 'x-client-id',
     X_CLIENT_SECRET: 'x-client-secret',
     X_REDIRECT_URI: 'https://abysocials.test/integrations/x/callback',
@@ -92,7 +95,9 @@ export async function startTestApp(
     .useValue(model)
     .compile();
 
-  const app = moduleRef.createNestApplication<INestApplication<App>>();
+  const app = moduleRef.createNestApplication<INestApplication<App>>({
+    rawBody: true,
+  });
   configureApp(app);
   await app.init();
 

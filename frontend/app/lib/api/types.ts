@@ -55,6 +55,8 @@ export interface PlatformInfo {
   /** weighted: X’s count (links 23, CJK and emoji 2). */
   lengthUnit: "graphemes" | "characters" | "weighted";
   supportsMetrics: boolean;
+  /** Followers or subscribers are tracked over time. */
+  tracksAudience: boolean;
   connect: "credentials" | "oauth";
   /** False while an OAuth platform's app credentials aren't configured. */
   available: boolean;
@@ -167,6 +169,85 @@ export interface TikTokOptions {
   isAigc?: boolean;
   photoTitle?: string;
   autoAddMusic?: boolean;
+  /** Direct video posts: the cover frame, in ms from the start. */
+  coverTimestampMs?: number;
+  /** Photo posts: which photo (from 0) is the cover. */
+  photoCoverIndex?: number;
+  /** Direct video posts: a Commercial Music Library sound. */
+  music?: TikTokMusicChoice;
+  /** Direct public video posts: up to 5 usernames, without the @. */
+  collabInvitees?: string[];
+}
+
+export interface TikTokMusicChoice {
+  clipId: string;
+  clip: "trending" | "full";
+  title: string;
+  artist: string;
+  durationSec?: number;
+}
+
+export interface TikTokCollabEligibility {
+  /** The account allowed collabs when it connected. */
+  granted: boolean;
+  /** TikTok lets it start collabs (allowlisted or 50,000+ followers). */
+  eligible: boolean;
+  limitReached: boolean;
+}
+
+export interface TikTokClip {
+  id: string;
+  previewUrl: string;
+  durationSec: number;
+}
+
+export interface TikTokTrack {
+  id: string;
+  title: string;
+  artist: string;
+  durationSec: number;
+  thumbnailUrl: string | null;
+  genres: string[];
+  rank: number;
+  /** Places climbed over its history (negative: fell); null when new. */
+  rankChange: number | null;
+  history: (number | null)[];
+  trendingClip: TikTokClip | null;
+  fullClip: TikTokClip | null;
+}
+
+export type TikTokDateRange = "1DAY" | "7DAY" | "30DAY" | "90DAY";
+
+export interface TikTokTrackList {
+  available: boolean;
+  reason?: string;
+  genre: string;
+  countryCode: string;
+  dateRange: TikTokDateRange;
+  tracks: TikTokTrack[];
+  genres: { value: string; label: string }[];
+  fetchedAt: string;
+}
+
+export type TikTokCollabStatus = "pending" | "accepted" | "declined" | "exited" | "deleted";
+
+export interface TikTokCollabInvitee {
+  username: string;
+  status: TikTokCollabStatus;
+}
+
+export interface TikTokCollabInvitation {
+  itemId: string;
+  from: string | null;
+  videoUrl: string | null;
+  status: TikTokCollabStatus;
+}
+
+export interface TikTokCollabPost {
+  itemId: string;
+  joined: boolean;
+  collaborators: string[];
+  videoUrl: string | null;
 }
 
 export interface TikTokCreatorInfo {
@@ -180,8 +261,9 @@ export interface TikTokCreatorInfo {
   maxVideoPostDurationSec: number | null;
   canDirectPost: boolean;
   canUploadToInbox: boolean;
-  /** False until TikTok audits Aby Socials: direct posts must be "Only me" from a private account. */
+  /** False only for an unaudited app: direct posts must then be "Only me" from a private account. */
   directPostAudited: boolean;
+  collab: TikTokCollabEligibility;
 }
 
 export interface Account {
@@ -219,6 +301,8 @@ export interface PostTarget {
   scheduleReason: string | null;
   publishedAt: string | null;
   externalUrl: string | null;
+  /** The post's id on the platform, once published. */
+  platformPostId: string | null;
   lastError: string | null;
   metrics: Metrics;
 }
@@ -384,4 +468,31 @@ export interface ScheduleSuggestions {
 export interface VariantsResult {
   model: string;
   variants: { accountId: string; platform: Platform; text: string; fits: boolean }[];
+}
+
+export interface AudienceCounts {
+  followers: number | null;
+  following: number | null;
+  posts: number | null;
+  likes: number | null;
+}
+
+export interface AudienceAccount {
+  accountId: string;
+  platform: Platform;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+  /** False when the platform shares no audience numbers (Discord, LinkedIn). */
+  supported: boolean;
+  latest: (AudienceCounts & { capturedAt: string }) | null;
+  /** Change since the first reading in the period; null with fewer than 2 readings. */
+  change: AudienceCounts | null;
+  series: { date: string; followers: number | null }[];
+}
+
+export interface AudienceReport {
+  days: number;
+  totals: { followers: number; followersChange: number };
+  accounts: AudienceAccount[];
 }

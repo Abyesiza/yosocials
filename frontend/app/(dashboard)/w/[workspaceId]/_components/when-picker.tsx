@@ -28,7 +28,7 @@ export function WhenPicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-3 text-sm font-semibold text-foreground">When</legend>
+      <legend className="sr-only">When</legend>
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map(([value, label]) => (
           <Chip key={value} active={when === value} onClick={() => onWhen(value)}>

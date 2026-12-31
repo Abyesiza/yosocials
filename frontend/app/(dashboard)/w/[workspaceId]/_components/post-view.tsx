@@ -12,6 +12,7 @@ import { dateTime } from "@/app/lib/format";
 import { MediaPicker, toMediaBody, type DraftMedia } from "./media-picker";
 import { resolveZone } from "./calendar-utils";
 import { EDITABLE, TargetCard } from "./target-card";
+import { summarizeMedia } from "./tiktok-settings";
 import { useWorkspace } from "./workspace-context";
 
 export function PostView() {
@@ -83,7 +84,7 @@ export function PostView() {
   const editor = can("editor");
   const has = (s: string) => post.targets.some((t) => t.status === s);
   const unpublished = post.targets.some((t) => EDITABLE.includes(t.status));
-  const summary = { kind: post.media[0]?.kind ?? null, durationSec: post.media[0]?.durationSec ?? null };
+  const summary = summarizeMedia(post.media);
   const mediaEditable = editor && post.targets.every((t) => EDITABLE.includes(t.status));
   const postPlatforms = [...new Set(post.targets.map((t) => t.account.platform))];
   const platformCaps = (caps ?? []).filter((c) => postPlatforms.includes(c.platform));

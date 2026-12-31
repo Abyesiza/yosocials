@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { LuSparkles } from "react-icons/lu";
-import { Button, ButtonLink, Card, EmptyState, PageHeader } from "@/app/components/ui";
+import { Button, ButtonLink, Card, CardHeader, EmptyState, PageHeader } from "@/app/components/ui";
 import { FormSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Account, AgentCapabilities, PlanResult, PlatformInfo } from "@/app/lib/api/types";
@@ -86,11 +86,12 @@ function Planner() {
   return (
     <div>
       <AudienceNudge />
-      <PageHeader eyebrow="AI" title="Plan with AI" subtitle="Describe your goal and AI drafts posts at the best times for each platform. Nothing is posted until you approve it." />
+      <PageHeader eyebrow="Planner" title="Plan with AI" subtitle="Describe your goal and AI drafts posts at the best times for each platform. Nothing is posted until you approve it." />
       <div className="grid gap-8 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="grid content-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
-          <Card className="h-fit p-6">
-            <form onSubmit={onSubmit} noValidate className="space-y-5">
+          <Card className="h-fit">
+            <CardHeader title="New plan" description="Tell AI what you want to achieve" icon={<LuSparkles />} />
+            <form onSubmit={onSubmit} noValidate className="space-y-5 p-6">
               <PlanFormFields
                 form={form}
                 accounts={accounts}

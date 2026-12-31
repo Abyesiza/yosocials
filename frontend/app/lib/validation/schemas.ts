@@ -18,21 +18,29 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter your password").max(128, "Use 128 characters or fewer"),
 });
 
-export const signUpSchema = z.object({
-  name,
-  email,
-  password: newPassword,
-  workspaceName: optionalText(120),
-});
+const confirm = z.string().min(1, "Enter the password again");
+
+export const signUpSchema = z
+  .object({
+    name,
+    email,
+    password: newPassword,
+    confirmPassword: confirm,
+    workspaceName: optionalText(120),
+  })
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "The passwords don’t match. Type the same password twice." });
 
 export const workspaceSchema = z.object({ name });
 
 export const profileSchema = z.object({ name });
 
-export const passwordSchema = z.object({
-  currentPassword: z.string().min(1, "Enter your current password").max(128, "Use 128 characters or fewer"),
-  newPassword,
-});
+export const passwordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(128, "Use 128 characters or fewer"),
+    newPassword,
+    confirmPassword: confirm,
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "The passwords don’t match. Type the same password twice." });
 
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, "Enter your password to confirm").max(128, "Use 128 characters or fewer"),

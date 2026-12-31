@@ -7,4 +7,6 @@ export { cn, focusRing } from "./cn";
 export { EmptyState, ErrorNote } from "./feedback";
 export { Field, Input, Select, Textarea } from "./field";
 export { PageHeader } from "./page-header";
+export { StatCard } from "./stat-card";
+export { PasswordInput, PasswordStrength } from "./password-input";
 export { isNearBlack, PlatformIcon, platformLabel } from "./platform";

@@ -1,3 +1,4 @@
+import { JobFunctions } from '../src/modules/jobs/job-functions.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
 /** With Inngest set up, the API serves its background jobs at /api/inngest. */
@@ -26,5 +27,22 @@ describe('Inngest', () => {
       .send({ event: {}, events: [], steps: {}, ctx: {} });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
+  });
+
+  it('serves every background job, including the TikTok status follow-up', () => {
+    const ids = t.app
+      .get(JobFunctions)
+      .all()
+      .map((f) => f.id());
+    expect(ids).toEqual([
+      'publish-at-time',
+      'check-publish',
+      'sweep',
+      'collect-metrics',
+      'collect-audience',
+      'collect-account-audience',
+      'autopilot-daily',
+      'autopilot-run',
+    ]);
   });
 });

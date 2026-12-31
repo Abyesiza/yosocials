@@ -50,6 +50,11 @@ export class PlatformInfoDto {
   @ApiProperty()
   supportsMetrics: boolean;
 
+  @ApiProperty({
+    description: 'Followers or subscribers are tracked over time',
+  })
+  tracksAudience: boolean;
+
   @ApiProperty({ enum: ['credentials', 'oauth'] })
   connect: 'credentials' | 'oauth';
 

@@ -7,6 +7,7 @@ import { LinkedInPlatform1795857537864 } from './1795857537864-LinkedInPlatform.
 import { AudienceAndScheduleReason1795862362647 } from './1795862362647-AudienceAndScheduleReason.js';
 import { Autopilot1795969420327 } from './1795969420327-Autopilot.js';
 import { InstagramPlatform1797780079607 } from './1797780079607-InstagramPlatform.js';
+import { AccountStatSnapshots1798721826864 } from './1798721826864-AccountStatSnapshots.js';
 
 /** Migrations, in order. Add each new migration class here. */
 export const MIGRATIONS = [
@@ -19,4 +20,5 @@ export const MIGRATIONS = [
   AudienceAndScheduleReason1795862362647,
   Autopilot1795969420327,
   InstagramPlatform1797780079607,
+  AccountStatSnapshots1798721826864,
 ];

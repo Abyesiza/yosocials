@@ -114,6 +114,11 @@ export class PostTargetResponseDto {
   scheduleReason: string | null;
   @ApiPropertyOptional({ nullable: true }) publishedAt: Date | null;
   @ApiPropertyOptional({ nullable: true }) externalUrl: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'The post’s id on the platform, once published',
+  })
+  platformPostId: string | null;
   @ApiPropertyOptional({ nullable: true }) lastError: string | null;
   @ApiProperty({ type: TargetMetricsDto }) metrics: TargetMetricsDto;
 
@@ -136,6 +141,8 @@ export class PostTargetResponseDto {
       scheduleReason: target.scheduleReason,
       publishedAt: target.publishedAt,
       externalUrl: target.externalUrl,
+      platformPostId:
+        target.status === TargetStatus.Published ? target.externalId : null,
       lastError: target.lastError,
       metrics: {
         likes: target.likes,

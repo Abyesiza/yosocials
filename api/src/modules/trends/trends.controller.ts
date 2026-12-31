@@ -24,7 +24,7 @@ export class TrendsController {
     description:
       'Combines Google Trends’ daily “Trending now” list for the country with platform-wide trending tags from mastodon.social and trending topics from Bluesky (neither is country-specific). ' +
       'The Google Trends feed is unofficial and undocumented, and some countries (e.g. RW) have none; any source that is unavailable is left out and explained in `notes`. ' +
-      'Shared by every workspace and cached for up to 3 hours. X trends aren’t included (they’re paid), and TikTok offers no API for trending sounds.',
+      'Shared by every workspace and cached for up to 3 hours. X trends aren’t included (they’re paid), and trending TikTok sounds come from GET /workspaces/:workspaceId/tiktok/music.',
   })
   @ApiOkResponse({ type: TrendSnapshotDto })
   async trends(

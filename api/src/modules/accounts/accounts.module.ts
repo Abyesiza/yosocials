@@ -6,6 +6,8 @@ import { AccountsController } from './accounts.controller.js';
 import { AccountsService } from './accounts.service.js';
 import { OAuthStateService } from './oauth-state.service.js';
 import { SocialAccount } from './entities/social-account.entity.js';
+import { TikTokController } from './tiktok/tiktok.controller.js';
+import { TikTokService } from './tiktok/tiktok.service.js';
 
 @Module({
   imports: [
@@ -13,8 +15,8 @@ import { SocialAccount } from './entities/social-account.entity.js';
     TypeOrmModule.forFeature([SocialAccount]),
     IntegrationsModule,
   ],
-  controllers: [AccountsController],
-  providers: [AccountsService, OAuthStateService],
+  controllers: [AccountsController, TikTokController],
+  providers: [AccountsService, OAuthStateService, TikTokService],
   exports: [AccountsService],
 })
 export class AccountsModule {}

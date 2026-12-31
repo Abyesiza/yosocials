@@ -6,6 +6,7 @@ import {
 } from '../../../../common/http/http-client.js';
 import { textLength } from '../../../../common/text/text-length.js';
 import type {
+  AccountStats,
   PlatformProvider,
   ProviderCapabilities,
   PublishInput,
@@ -123,6 +124,16 @@ export class TelegramProvider implements PlatformProvider<TelegramCredentialsDto
       displayName: chat.title ?? chat.username ?? String(chat.id),
       profileUrl: chat.username ? `https://t.me/${chat.username}` : undefined,
     };
+  }
+
+  /** Channel subscribers; Telegram's bot API shares nothing else about a channel. */
+  async fetchAccountStats(
+    credentials: TelegramCredentialsDto,
+  ): Promise<AccountStats> {
+    const count = await this.call<number>(credentials, 'getChatMemberCount', {
+      chat_id: credentials.chatId,
+    });
+    return { followers: count, raw: { member_count: count } };
   }
 
   readinessIssues({ text, media }: ReadinessInput): string[] {

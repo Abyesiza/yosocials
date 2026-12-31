@@ -24,6 +24,10 @@ export interface TikTokUser {
   display_name?: string;
   username?: string;
   profile_deep_link?: string;
+  follower_count?: number;
+  following_count?: number;
+  likes_count?: number;
+  video_count?: number;
 }
 
 export type TikTokPrivacyLevel =
@@ -62,4 +66,64 @@ export interface TikTokVideo {
   comment_count?: number;
   share_count?: number;
   view_count?: number;
+}
+
+export interface TikTokClientToken {
+  access_token: string;
+  expires_in: number;
+  token_type: string;
+  error?: string;
+  error_description?: string;
+}
+
+export interface TikTokSongClip {
+  song_clip_id: string;
+  preview_url: string;
+  duration: number;
+}
+
+/** One Commercial Music Library track from Get Popular Tracks. */
+export interface TikTokCmlTrack {
+  commercial_music_id: string;
+  commercial_music_name: string;
+  artist: string;
+  duration: number;
+  thumbnail_url?: string;
+  preview_url?: string;
+  genres?: string[];
+  rank_position: string;
+  trending_history?: { date: string; rank_position_daily: string }[];
+  full_duration_song_clip?: TikTokSongClip;
+  trending_song_clip?: TikTokSongClip;
+}
+
+export interface TikTokCollabEligibility {
+  collab_access: boolean;
+  collab_limit_reached: boolean;
+}
+
+export type TikTokCollabInvitationStatus =
+  'pending' | 'accepted' | 'declined' | 'exited' | 'deleted';
+
+export interface TikTokCollabInvitation {
+  item_id: string;
+  initiator_username?: string;
+  collab_video_link?: string;
+  collab_invitation_status?: TikTokCollabInvitationStatus;
+}
+
+export interface TikTokCollabPost {
+  item_id: string;
+  is_accepted_invitee?: boolean;
+  active_collaborators?: string[];
+  video_link?: string;
+}
+
+/** The webhook envelope; `content` is itself a JSON string. */
+export interface TikTokWebhook {
+  client_key: string;
+  event: string;
+  create_time: number;
+  user_openid: string;
+  content: string;
 }

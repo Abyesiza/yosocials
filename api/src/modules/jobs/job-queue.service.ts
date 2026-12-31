@@ -5,6 +5,10 @@ import type { EnvironmentVariables } from '../../config/env.validation.js';
 
 /** A target was scheduled or moved: publish it at `at`. */
 export const TARGET_SCHEDULED = 'aby/post-target.scheduled';
+/** A platform took a post to finish on its own time (TikTok): check on it. */
+export const TARGET_PROCESSING = 'aby/post-target.processing';
+/** An account was connected or reconnected: read its followers now. */
+export const ACCOUNT_CONNECTED = 'aby/account.connected';
 /** Fill one workspace's calendar up to its autopilot horizon. */
 export const AUTOPILOT_RUN = 'aby/autopilot.run';
 
@@ -12,6 +16,16 @@ export interface TargetScheduledData {
   targetId: string;
   /** ISO time the target is due. */
   at: string;
+}
+
+export interface TargetProcessingData {
+  targetId: string;
+  /** Checks per account are limited, to stay inside the platform's rate limit. */
+  accountId: string;
+}
+
+export interface AccountConnectedData {
+  accountId: string;
 }
 
 export interface AutopilotRunData {
@@ -68,6 +82,32 @@ export class JobQueue {
         return { name: TARGET_SCHEDULED, id: `${t.id}:${data.at}`, data };
       }),
     );
+  }
+
+  /** Asks Inngest to follow a post the platform is still processing. */
+  async targetProcessing(
+    target: { id: string; accountId: string },
+    sentAt: Date,
+  ): Promise<boolean> {
+    if (!this.client) return false;
+    const data: TargetProcessingData = {
+      targetId: target.id,
+      accountId: target.accountId,
+    };
+    return this.send([
+      {
+        name: TARGET_PROCESSING,
+        id: `${target.id}:${sentAt.toISOString()}`,
+        data,
+      },
+    ]);
+  }
+
+  /** Asks Inngest to read a newly connected account's followers. */
+  async accountConnected(accountId: string): Promise<boolean> {
+    if (!this.client) return false;
+    const data: AccountConnectedData = { accountId };
+    return this.send([{ name: ACCOUNT_CONNECTED, data }]);
   }
 
   /** Starts an autopilot run in the background. False when Inngest isn't set up. */

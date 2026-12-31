@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import useSWRInfinite from "swr/infinite";
-import { Button, ButtonLink, EmptyState, ErrorNote, PageHeader } from "@/app/components/ui";
+import { LuHeart, LuPlus, LuSend, LuSparkles, LuTrendingUp, LuUsers } from "react-icons/lu";
+import { Button, ButtonLink, EmptyState, ErrorNote, PageHeader, StatCard } from "@/app/components/ui";
+import { Bone } from "@/app/components/skeletons";
 import { FeedSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
-import type { Account, FeedItem, Paginated } from "@/app/lib/api/types";
+import type { Account, FeedItem, Me, Overview, Paginated } from "@/app/lib/api/types";
+import { compact } from "@/app/lib/format";
 import { AccountStories } from "./account-stories";
+import { Delta, useAudience } from "./audience";
 import { FeedRail } from "./feed-rail";
 import { PostCard } from "./post-card";
 import { useWorkspace } from "./workspace-context";
@@ -15,6 +19,7 @@ const PAGE = 12;
 
 export function FeedView() {
   const { base, href, can, workspace } = useWorkspace();
+  const { data: me } = useApi<Me>("/me");
   const { data: accounts } = useApi<Account[]>(`${base}/accounts`);
   const [accountId, setAccountId] = useState<string | null>(null);
 
@@ -30,15 +35,35 @@ export function FeedView() {
   const items = feed.data?.flatMap((p) => p.items) ?? [];
   const total = feed.data?.[0]?.total ?? 0;
 
+  const firstName = me?.user.name?.split(" ")[0];
   return (
-    <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <section aria-label="Published posts" className="min-w-0">
-        <PageHeader eyebrow={workspace?.name} title="Home" subtitle="Everything you’ve published, across every account." />
+    <div>
+      <PageHeader
+        eyebrow={workspace?.name}
+        // `me` loads in the browser, so the clock-based greeting never mismatches the server render.
+        title={me ? `${greeting()}${firstName ? `, ${firstName}` : ""}` : "Home"}
+        subtitle="Here’s how your accounts are doing, and what goes out next."
+        actions={can("editor") && (
+          <>
+            <ButtonLink href={href("/plan")} variant="outline"><LuSparkles className="h-4 w-4" aria-hidden /> Plan with AI</ButtonLink>
+            <ButtonLink href={href("/create")}><LuPlus className="h-4 w-4" aria-hidden /> Create post</ButtonLink>
+          </>
+        )}
+      />
+      <WeekStats />
+      <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <section aria-labelledby="published-heading" className="min-w-0">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 id="published-heading" className="text-lg font-semibold tracking-tight text-foreground">Published</h2>
+            <p className="text-sm text-muted-foreground">Everything you’ve posted, across every account.</p>
+          </div>
+        </div>
         <AccountStories accounts={accounts} selected={accountId} onSelect={setAccountId} />
         <ErrorNote error={feed.error} />
         {!feed.data && !feed.error && <FeedSkeleton />}
         {feed.data && items.length === 0 && <EmptyFeed hasAccounts={Boolean(accounts?.length)} canCreate={can("editor")} canConnect={can("admin")} href={href} />}
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {items.map((item) => (
             <PostCard key={item.id} item={item} />
           ))}
@@ -52,6 +77,29 @@ export function FeedView() {
         )}
       </section>
       <FeedRail />
+      </div>
+    </div>
+  );
+}
+
+function greeting(now = new Date()) {
+  const h = now.getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** The week at a glance, above everything else. */
+function WeekStats() {
+  const { base, href } = useWorkspace();
+  const { data } = useApi<Overview>(`${base}/analytics/overview?days=7`);
+  const { data: audience } = useAudience(7);
+  const value = (n: number | undefined) => (data ? compact(n) : <Bone className="h-7 w-16" />);
+  const note = <a href={href("/analytics")} className="font-medium text-primary hover:underline">Last 7 days</a>;
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <StatCard label="Posts published" value={value(data?.totals.posts)} icon={<LuSend />} note={note} />
+      <StatCard label="Engagement" value={value(data?.totals.engagement)} icon={<LuTrendingUp />} note="Likes, reposts and replies" />
+      <StatCard label="Likes" value={value(data?.totals.likes)} icon={<LuHeart />} note="Across every account" />
+      <StatCard label="Followers" value={audience ? compact(audience.totals.followers) : <Bone className="h-7 w-16" />} icon={<LuUsers />} note={<Delta value={audience?.accounts.some((a) => a.change) ? audience.totals.followersChange : null} period="in 7 days" />} />
     </div>
   );
 }

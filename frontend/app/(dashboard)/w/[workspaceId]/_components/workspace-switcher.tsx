@@ -25,11 +25,11 @@ export function WorkspaceSwitcher() {
         aria-expanded={open}
         aria-haspopup="menu"
         className={cn(
-          "flex w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left hover:bg-muted",
+          "flex w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-2 text-left shadow-card transition-colors hover:bg-muted",
           focusRing,
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-foreground text-xs font-bold text-background">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-[#0b4fb3] text-xs font-bold text-white shadow-sm">
           {workspace.name[0]?.toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">

@@ -9,7 +9,11 @@ async function bootstrap() {
   const { configureApp } = await import('./app.setup.js');
   // Throw instead of process.abort(), which can kill a serverless function
   // before its logs are flushed.
-  const app = await NestFactory.create(AppModule, { abortOnError: false });
+  // rawBody: webhook signatures (TikTok) are computed over the exact bytes.
+  const app = await NestFactory.create(AppModule, {
+    abortOnError: false,
+    rawBody: true,
+  });
   configureApp(app);
   const config = app.get(ConfigService<EnvironmentVariables, true>);
   await app.listen(config.get('PORT', { infer: true }));

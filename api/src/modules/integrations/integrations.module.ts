@@ -11,6 +11,8 @@ import { DiscordProvider } from './providers/discord/discord.provider.js';
 import { MastodonProvider } from './providers/mastodon/mastodon.provider.js';
 import { TelegramProvider } from './providers/telegram/telegram.provider.js';
 import { TikTokApi } from './providers/tiktok/tiktok-api.js';
+import { TikTokCollab } from './providers/tiktok/tiktok-collab.js';
+import { TikTokMusic } from './providers/tiktok/tiktok-music.js';
 import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInApi } from './providers/linkedin/linkedin-api.js';
 import { LinkedInMediaUploader } from './providers/linkedin/linkedin-media.js';
@@ -33,6 +35,8 @@ import { XProvider } from './providers/x/x.provider.js';
     TelegramProvider,
     DiscordProvider,
     TikTokApi,
+    TikTokCollab,
+    TikTokMusic,
     TikTokProvider,
     XApi,
     XMediaUploader,
@@ -44,6 +48,12 @@ import { XProvider } from './providers/x/x.provider.js';
     InstagramProvider,
     IntegrationsRegistry,
   ],
-  exports: [IntegrationsRegistry],
+  exports: [
+    IntegrationsRegistry,
+    TikTokApi,
+    TikTokCollab,
+    TikTokMusic,
+    TikTokProvider,
+  ],
 })
 export class IntegrationsModule {}
