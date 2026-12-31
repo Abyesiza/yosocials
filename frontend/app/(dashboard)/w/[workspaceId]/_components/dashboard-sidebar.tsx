@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { LuSparkles, LuX } from "react-icons/lu";
+import { LuX } from "react-icons/lu";
 import { cn, focusRing } from "@/app/components/ui";
 import { isActive, NAV, NAV_GROUPS, TOGGLE_SIDEBAR } from "./nav";
 import { useWorkspace } from "./workspace-context";
@@ -38,7 +38,7 @@ export function DashboardSidebar() {
       <aside
         id="dashboard-sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col overflow-y-auto scrollbar-none border-r border-border bg-card px-3 py-5 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -96,13 +96,6 @@ export function DashboardSidebar() {
           })}
         </nav>
 
-        {!loading && can("editor") && (
-          <Link href={href("/plan")} onClick={close} className={cn("mt-6 block rounded-2xl border border-primary/15 bg-gradient-to-br from-accent to-card p-4 transition-shadow hover:shadow-elevated", focusRing)}>
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><LuSparkles className="h-4 w-4" aria-hidden /></span>
-            <span className="mt-3 block text-sm font-semibold text-foreground">Plan a week with AI</span>
-            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">Describe your goal and get drafts at the best times. Nothing posts until you approve it.</span>
-          </Link>
-        )}
       </aside>
     </>
   );
