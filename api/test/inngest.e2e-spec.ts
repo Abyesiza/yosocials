@@ -42,6 +42,7 @@ describe('Inngest', () => {
       'collect-audience',
       'collect-account-audience',
       'prune-page-views',
+      'prune-linkedin-stats',
       'autopilot-daily',
       'autopilot-run',
     ]);

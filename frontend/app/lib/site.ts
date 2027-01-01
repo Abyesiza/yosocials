@@ -26,7 +26,8 @@ export const SITE = {
     name: "METIS ANALYTICA CO. LTD",
     form: "Private Limited By Shares",
   },
-  email: { support: "joel@metisanalytica.org", privacy: "joel@metisanalytica.org" },
+  /** One inbox for support, privacy and general questions. */
+  email: { support: "info@abysocials.com", privacy: "info@abysocials.com" },
 } as const;
 
 export const absoluteUrl = (path = "/") => `${SITE.url}${path === "/" ? "" : path}`;

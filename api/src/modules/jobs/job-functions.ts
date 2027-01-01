@@ -202,6 +202,19 @@ export class JobFunctions {
         step.run('prune', async () => ({ deleted: await this.visits.prune() })),
     );
 
+    const pruneLinkedIn = inngest.createFunction(
+      {
+        id: 'prune-linkedin-stats',
+        name: 'Delete LinkedIn statistics older than a year',
+        triggers: [{ cron: '45 3 * * 0' }],
+        retries: 1,
+      },
+      async ({ step }) =>
+        step.run('prune', async () => ({
+          deleted: await this.analytics.pruneLinkedIn(),
+        })),
+    );
+
     const autopilotDaily = inngest.createFunction(
       {
         id: 'autopilot-daily',
@@ -270,6 +283,7 @@ export class JobFunctions {
       collectAudience,
       audienceOnConnect,
       pruneVisits,
+      pruneLinkedIn,
       autopilotDaily,
       autopilotRun,
     ];

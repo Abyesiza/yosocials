@@ -1,10 +1,9 @@
-import { Injectable } from '@nestjs/common';
 import {
   PlatformApiError,
   requestWithHeaders,
 } from '../../../../common/http/http-client.js';
 import type { PublishMedia } from '../../interfaces/platform-provider.interface.js';
-import { LinkedInApi } from './linkedin-api.js';
+import type { LinkedInClient } from './linkedin-client.js';
 import type {
   LinkedInImageUpload,
   LinkedInVideo,
@@ -22,30 +21,33 @@ const UPLOAD_TIMEOUT_MS = 120_000;
  * pull from a URL, so files are read from our media URL and PUT to the signed
  * upload URLs LinkedIn hands out; videos go up in the parts it asks for.
  */
-@Injectable()
 export class LinkedInMediaUploader {
-  constructor(private readonly api: LinkedInApi) {}
+  constructor(private readonly api: LinkedInClient) {}
 
-  async upload(memberId: string, media: PublishMedia[]): Promise<string[]> {
-    const owner = `urn:li:person:${memberId}`;
+  /** `owner` is the post's author: the member's person URN or the Page's organization URN. */
+  async upload(
+    sessionId: string,
+    owner: string,
+    media: PublishMedia[],
+  ): Promise<string[]> {
     const urns: string[] = [];
     for (const item of media) {
       urns.push(
         item.kind === 'image'
-          ? await this.uploadImage(memberId, owner, item)
-          : await this.uploadVideo(memberId, owner, item),
+          ? await this.uploadImage(sessionId, owner, item)
+          : await this.uploadVideo(sessionId, owner, item),
       );
     }
     return urns;
   }
 
   private async uploadImage(
-    memberId: string,
+    sessionId: string,
     owner: string,
     item: PublishMedia,
   ): Promise<string> {
     const { body } = await this.api.call<LinkedInImageUpload>(
-      memberId,
+      sessionId,
       '/rest/images?action=initializeUpload',
       { json: { initializeUploadRequest: { owner } } },
     );
@@ -54,21 +56,21 @@ export class LinkedInMediaUploader {
       body.value.uploadUrl,
       bytes,
       item.contentType,
-      await this.api.accessToken(memberId),
+      await this.api.accessToken(sessionId),
     );
     // Tokens with only w_member_social can't read images back; LinkedIn finishes them on its own.
     return body.value.image;
   }
 
   private async uploadVideo(
-    memberId: string,
+    sessionId: string,
     owner: string,
     item: PublishMedia,
   ): Promise<string> {
     const res = await download(item.url);
     const size = Number(res.headers.get('content-length')) || item.size;
     const { body } = await this.api.call<LinkedInVideoUpload>(
-      memberId,
+      sessionId,
       '/rest/videos?action=initializeUpload',
       {
         json: {
@@ -103,21 +105,21 @@ export class LinkedInMediaUploader {
       uploadedPartIds.push(etag);
     }
 
-    await this.api.call(memberId, '/rest/videos?action=finalizeUpload', {
+    await this.api.call(sessionId, '/rest/videos?action=finalizeUpload', {
       json: { finalizeUploadRequest: { video, uploadToken, uploadedPartIds } },
     });
-    await this.processed(memberId, video);
+    await this.processed(sessionId, video);
     return video;
   }
 
   /** Waits for the video to be ready. If LinkedIn won't let us check, the post goes out and LinkedIn publishes it once ready. */
-  private async processed(memberId: string, urn: string): Promise<void> {
+  private async processed(sessionId: string, urn: string): Promise<void> {
     const deadline = Date.now() + MAX_PROCESSING_MS;
     for (;;) {
       let video: LinkedInVideo;
       try {
         ({ body: video } = await this.api.call<LinkedInVideo>(
-          memberId,
+          sessionId,
           `/rest/videos/${encodeURIComponent(urn)}`,
         ));
       } catch (error) {

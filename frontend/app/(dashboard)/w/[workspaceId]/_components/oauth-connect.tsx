@@ -51,6 +51,21 @@ const SPECS: Partial<Record<Platform, OAuthSpec>> = {
       "You can remove access at any time in LinkedIn: Settings → Data privacy → Permitted services.",
     ],
   },
+  linkedin_page: {
+    intro:
+      "Sign in with LinkedIn to connect the company Pages you manage. Aby Socials never sees your LinkedIn password.",
+    permissions: [
+      "See which LinkedIn Pages you’re a super admin of, and read each Page’s name, so you can tell them apart.",
+      "Post text, photos and videos you write or approve in Aby Socials as the Page. Nothing is posted without you.",
+      "Read impressions, reactions, comments and reposts of the Page’s posts made through Aby Socials, and the Page’s follower count.",
+    ],
+    notes: [
+      "We connect every Page you’re a super admin of. Disconnect any you don’t want to post to.",
+      "Aby Socials doesn’t read your feed, messages or who follows the Page, and doesn’t comment or react for you. Only people in this workspace see the Page’s numbers.",
+      "LinkedIn asks you to reconnect every 60 days. We’ll show “Needs reconnecting” when it’s time.",
+      "You can remove access at any time in LinkedIn: Settings → Data privacy → Permitted services.",
+    ],
+  },
   instagram: {
     intro:
       "Sign in with Facebook and choose the Facebook Page linked to your Instagram professional account. Aby Socials never sees your Facebook or Instagram password.",

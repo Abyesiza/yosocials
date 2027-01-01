@@ -50,6 +50,7 @@ export const platforms = {
   instagram: { label: "Instagram", Icon: SiInstagram, color: "#FF0069", category: "social" },
   x: { label: "X", Icon: SiX, color: "#000000", category: "social" },
   linkedin: { label: "LinkedIn", Icon: FaLinkedin, color: "#0A66C2", category: "social" },
+  linkedin_page: { label: "LinkedIn Page", Icon: FaLinkedin, color: "#0A66C2", category: "social" },
   pinterest: { label: "Pinterest", Icon: SiPinterest, color: "#BD081C", category: "social" },
   bluesky: { label: "Bluesky", Icon: SiBluesky, color: "#1185FE", category: "social" },
   threads: { label: "Threads", Icon: SiThreads, color: "#000000", category: "social" },

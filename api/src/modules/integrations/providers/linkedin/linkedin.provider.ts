@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Platform } from '../../../../common/enums/platform.enum.js';
-import { PlatformApiError } from '../../../../common/http/http-client.js';
 import type {
   OAuthConnector,
   PlatformProvider,
@@ -11,10 +10,17 @@ import type {
   ReadinessInput,
   VerifiedAccount,
 } from '../../interfaces/platform-provider.interface.js';
-import { mediaIssues } from '../../media-spec.js';
 import { LinkedInApi } from './linkedin-api.js';
 import { LinkedInMediaUploader } from './linkedin-media.js';
-import { toLittleText } from './linkedin-text.js';
+import {
+  LINKEDIN_CONTENT_STYLE,
+  LINKEDIN_MAX_TEXT,
+  LINKEDIN_MEDIA,
+  linkedInPosting,
+  linkedInReadiness,
+  POST_URN,
+  publishLinkedInPost,
+} from './linkedin-post.js';
 import type {
   LinkedInMetricType,
   LinkedInPostAnalytics,
@@ -25,8 +31,6 @@ export interface LinkedInCredentials {
   memberId: string;
 }
 
-const MAX_IMAGES = 20;
-const POST_URN = /^urn:li:(share|ugcPost):\d+$/;
 const ANALYTICS_SCOPE = 'r_member_postAnalytics';
 const METRICS: LinkedInMetricType[] = [
   'IMPRESSION',
@@ -35,76 +39,30 @@ const METRICS: LinkedInMetricType[] = [
   'RESHARE',
 ];
 
-const ALL = [0, 1, 2, 3, 4, 5, 6];
-
 @Injectable()
 export class LinkedInProvider implements PlatformProvider<LinkedInCredentials> {
   readonly platform = Platform.LinkedIn;
   readonly displayName = 'LinkedIn';
   readonly capabilities: ProviderCapabilities = {
-    maxTextLength: 3000,
+    maxTextLength: LINKEDIN_MAX_TEXT,
     lengthUnit: 'characters',
     supportsMetrics: true,
     // Four analytics calls per post, under LinkedIn's daily limits.
     metricsIntervalMinutes: 360,
-    contentStyle:
-      'A professional post for LinkedIn: a strong first line (only about 200 characters show before “see more”), short paragraphs, a clear takeaway or question, and 3 to 5 #hashtags at the end.',
-    // Sprout 2026 and Buffer 2026 (4.8M posts): weekday late morning to late afternoon; weekends weakest.
-    posting: {
-      maxPerDay: 1,
-      minSpacingMinutes: 18 * 60,
-      windows: [
-        { days: [2, 3, 4], start: '11:00', end: '17:00', weight: 3 },
-        { days: [3, 4, 5], start: '15:00', end: '18:00', weight: 2 },
-        { days: [1], start: '13:00', end: '15:00', weight: 1 },
-      ],
-      avoid: [
-        { days: [0, 6], start: '00:00', end: '24:00', weight: 1 },
-        { days: ALL, start: '00:00', end: '08:00', weight: 1 },
-        { days: ALL, start: '20:00', end: '24:00', weight: 1 },
-      ],
-      source:
-        'Sprout Social 2026, Buffer 2026 and Later 2026 studies of LinkedIn posts',
-      limits: [
-        '150 Share on LinkedIn calls per member per day, uploads included (LinkedIn API)',
-      ],
-    },
+    contentStyle: LINKEDIN_CONTENT_STYLE,
+    posting: linkedInPosting([
+      '150 Share on LinkedIn calls per member per day, uploads included (LinkedIn API)',
+    ]),
     connect: 'oauth',
-    // Images, Videos and MultiImage APIs, and LinkedIn Help a548372 (organic video), checked 2026-11-28.
-    media: {
-      required: false,
-      video: true,
-      maxImages: MAX_IMAGES,
-      imageSpec: {
-        types: ['image/jpeg', 'image/png', 'image/gif'],
-        maxBytes: 16 * 1024 * 1024,
-        maxLongSide: 8192,
-        maxShortSide: 8192,
-        maxPixels: 36_152_319,
-      },
-      videoSpec: {
-        types: ['video/mp4'],
-        codecs: ['avc'],
-        maxBytes: 500 * 1024 * 1024,
-        minDurationSec: 3,
-        // The API allows 30 minutes, but LinkedIn Help says 15 for organic posts.
-        maxDurationSec: 15 * 60,
-        maxLongSide: 4096,
-        maxShortSide: 2304,
-        minShortSide: 144,
-        minFps: 10,
-        maxFps: 60,
-        aspect: { min: 1 / 2.4, max: 2.4 },
-      },
-    },
+    media: LINKEDIN_MEDIA,
   };
 
   readonly oauth: OAuthConnector;
 
-  constructor(
-    private readonly api: LinkedInApi,
-    private readonly uploader: LinkedInMediaUploader,
-  ) {
+  private readonly uploader: LinkedInMediaUploader;
+
+  constructor(private readonly api: LinkedInApi) {
+    this.uploader = new LinkedInMediaUploader(api);
     this.oauth = {
       isConfigured: () => api.isConfigured(),
       authorizeUrl: (state) => api.authorizeUrl(state),
@@ -135,69 +93,22 @@ export class LinkedInProvider implements PlatformProvider<LinkedInCredentials> {
     };
   }
 
-  readinessIssues({ text, media }: ReadinessInput): string[] {
-    const issues: string[] = [];
-    if (!text.trim() && media.length === 0)
-      issues.push('write something or attach media.');
-    return issues;
+  readinessIssues(input: ReadinessInput): string[] {
+    return linkedInReadiness(input);
   }
 
-  async publish(
+  publish(
     { memberId }: LinkedInCredentials,
     input: PublishInput,
   ): Promise<PublishResult> {
-    const issues = [
-      ...mediaIssues(input.media, this.capabilities.media),
-      ...this.readinessIssues(input),
-    ];
-    if (issues.length > 0)
-      throw new BadRequestException(`To post to LinkedIn, ${issues[0]}`);
-
-    const urns = await this.uploader.upload(memberId, input.media);
-    const body = {
-      author: `urn:li:person:${memberId}`,
-      commentary: toLittleText(input.text),
-      visibility: 'PUBLIC',
-      distribution: {
-        feedDistribution: 'MAIN_FEED',
-        targetEntities: [],
-        thirdPartyDistributionChannels: [],
-      },
-      lifecycleState: 'PUBLISHED',
-      isReshareDisabledByAuthor: false,
-      ...(urns.length === 1 && { content: { media: { id: urns[0] } } }),
-      ...(urns.length > 1 && {
-        content: { multiImage: { images: urns.map((id) => ({ id })) } },
-      }),
-    };
-    try {
-      const { headers } = await this.api.call(memberId, '/rest/posts', {
-        json: body,
-      });
-      const urn = headers.get('x-restli-id');
-      if (!urn) {
-        throw new PlatformApiError(
-          'LinkedIn didn’t confirm the post. Check the profile before you try again.',
-          502,
-          false,
-        );
-      }
-      return {
-        externalId: urn,
-        externalUrl: `https://www.linkedin.com/feed/update/${urn}/`,
-        publishedAt: new Date(),
-      };
-    } catch (error) {
-      // LinkedIn has no idempotency keys: a request that timed out may have landed.
-      if (error instanceof PlatformApiError && error.status === 0) {
-        throw new PlatformApiError(
-          'We lost contact with LinkedIn while sending this. It may have been posted, so check the profile before you try again.',
-          0,
-          false,
-        );
-      }
-      throw error;
-    }
+    return publishLinkedInPost(
+      this.api,
+      this.uploader,
+      memberId,
+      `urn:li:person:${memberId}`,
+      input,
+      'profile',
+    );
   }
 
   /** Needs r_member_postAnalytics (Community Management API); without it there's nothing to read. */

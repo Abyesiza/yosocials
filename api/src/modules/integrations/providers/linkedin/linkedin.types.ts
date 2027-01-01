@@ -64,3 +64,46 @@ export interface LinkedInPostAnalytics {
     metricType: LinkedInMetricType | Record<string, string>;
   }[];
 }
+
+/** `/v2/me` with r_basicprofile: the member id is `id`. */
+export interface LinkedInMe {
+  id: string;
+  localizedFirstName?: string;
+  localizedLastName?: string;
+}
+
+/** `/rest/organizationAcls?q=roleAssignee`. Older versions say `organizationTarget`. */
+export interface LinkedInOrganizationAcls {
+  elements: {
+    role: string;
+    state: string;
+    organization?: string;
+    organizationTarget?: string;
+  }[];
+}
+
+/** `/rest/organizations/{id}`, fields we read. */
+export interface LinkedInOrganization {
+  id: number;
+  localizedName: string;
+  vanityName?: string;
+}
+
+export interface LinkedInShareStatisticsData {
+  clickCount?: number;
+  commentCount?: number;
+  engagement?: number;
+  impressionCount?: number;
+  likeCount?: number;
+  shareCount?: number;
+  uniqueImpressionsCount?: number;
+}
+
+/** `/rest/organizationalEntityShareStatistics` for specific posts. Posts with no activity are left out. */
+export interface LinkedInShareStatistics {
+  elements: {
+    share?: string;
+    ugcPost?: string;
+    totalShareStatistics: LinkedInShareStatisticsData;
+  }[];
+}

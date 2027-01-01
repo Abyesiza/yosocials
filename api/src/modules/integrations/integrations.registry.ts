@@ -7,6 +7,7 @@ import { MastodonProvider } from './providers/mastodon/mastodon.provider.js';
 import { TelegramProvider } from './providers/telegram/telegram.provider.js';
 import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInProvider } from './providers/linkedin/linkedin.provider.js';
+import { LinkedInPageProvider } from './providers/linkedin/linkedin-page.provider.js';
 import { InstagramProvider } from './providers/instagram/instagram.provider.js';
 import { XProvider } from './providers/x/x.provider.js';
 import { YouTubeProvider } from './providers/youtube/youtube.provider.js';
@@ -24,6 +25,7 @@ export class IntegrationsRegistry {
     tiktok: TikTokProvider,
     x: XProvider,
     linkedin: LinkedInProvider,
+    linkedinPage: LinkedInPageProvider,
     instagram: InstagramProvider,
     youtube: YouTubeProvider,
   ) {
@@ -35,6 +37,7 @@ export class IntegrationsRegistry {
       tiktok,
       x,
       linkedin,
+      linkedinPage,
       instagram,
       youtube,
     ];

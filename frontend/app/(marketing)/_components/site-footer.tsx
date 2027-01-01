@@ -10,6 +10,9 @@ export function SiteFooter() {
         <div className="max-w-xs space-y-3">
           <BrandMark />
           <p className="text-sm text-muted-foreground">AI that plans, publishes and tracks your social media.</p>
+          <p className="text-sm text-muted-foreground">
+            Support: <a href={`mailto:${SITE.email.support}`} className="text-foreground hover:underline">{SITE.email.support}</a>
+          </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
           {NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="min-h-8 text-muted-foreground hover:text-foreground">{l.label}</a>)}

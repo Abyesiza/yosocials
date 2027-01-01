@@ -233,6 +233,7 @@ describe('Aby Socials API', () => {
       'discord',
       'instagram',
       'linkedin',
+      'linkedin_page',
       'mastodon',
       'telegram',
       'tiktok',

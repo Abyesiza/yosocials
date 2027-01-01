@@ -180,8 +180,11 @@ export interface OAuthConnector {
   isConfigured(): boolean;
   /** Where to send the user to approve access. */
   authorizeUrl(state: string, codeVerifier: string): string;
-  /** Exchanges the authorization code for credentials ready for `verify`. */
-  exchange(code: string, codeVerifier: string): Promise<object>;
+  /**
+   * Exchanges the authorization code for credentials ready for `verify`; a
+   * list when one sign-in covers several accounts (LinkedIn Pages).
+   */
+  exchange(code: string, codeVerifier: string): Promise<object | object[]>;
 }
 
 /**

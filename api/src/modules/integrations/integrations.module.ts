@@ -15,7 +15,8 @@ import { TikTokCollab } from './providers/tiktok/tiktok-collab.js';
 import { TikTokMusic } from './providers/tiktok/tiktok-music.js';
 import { TikTokProvider } from './providers/tiktok/tiktok.provider.js';
 import { LinkedInApi } from './providers/linkedin/linkedin-api.js';
-import { LinkedInMediaUploader } from './providers/linkedin/linkedin-media.js';
+import { LinkedInPagesApi } from './providers/linkedin/linkedin-pages-api.js';
+import { LinkedInPageProvider } from './providers/linkedin/linkedin-page.provider.js';
 import { LinkedInProvider } from './providers/linkedin/linkedin.provider.js';
 import { InstagramApi } from './providers/instagram/instagram-api.js';
 import { InstagramProvider } from './providers/instagram/instagram.provider.js';
@@ -45,8 +46,9 @@ import { YouTubeProvider } from './providers/youtube/youtube.provider.js';
     XMediaUploader,
     XProvider,
     LinkedInApi,
-    LinkedInMediaUploader,
     LinkedInProvider,
+    LinkedInPagesApi,
+    LinkedInPageProvider,
     InstagramApi,
     InstagramProvider,
     YouTubeApi,

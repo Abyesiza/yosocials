@@ -11,6 +11,7 @@ import { AccountStatSnapshots1798721826864 } from './1798721826864-AccountStatSn
 import { AdminAndSupport1798723378077 } from './1798723378077-AdminAndSupport.js';
 import { YouTubePlatform1798800000000 } from './1798800000000-YouTubePlatform.js';
 import { GoogleSignIn1798900000000 } from './1798900000000-GoogleSignIn.js';
+import { LinkedInPagePlatform1799000000000 } from './1799000000000-LinkedInPagePlatform.js';
 
 /** Migrations, in order. Add each new migration class here. */
 export const MIGRATIONS = [
@@ -27,4 +28,5 @@ export const MIGRATIONS = [
   AdminAndSupport1798723378077,
   YouTubePlatform1798800000000,
   GoogleSignIn1798900000000,
+  LinkedInPagePlatform1799000000000,
 ];

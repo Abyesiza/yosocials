@@ -15,6 +15,10 @@ import type {
 } from './dto/analytics.dto.js';
 import { PostMetricSnapshot } from './entities/post-metric-snapshot.entity.js';
 
+/** LinkedIn's Marketing API storage rules allow reporting data for one year. */
+const LINKEDIN_KEEP_DAYS = 365;
+const LINKEDIN_PLATFORMS = ['linkedin', 'linkedin_page'];
+
 /** Posts are tracked for this long after publishing. */
 const TRACK_FOR_DAYS = 30;
 /** Minimum gap between two snapshots of the same target; providers may ask for longer. */
@@ -35,6 +39,30 @@ export class AnalyticsService {
     private readonly accounts: AccountsService,
     private readonly registry: IntegrationsRegistry,
   ) {}
+
+  /** Deletes LinkedIn post and follower snapshots older than LinkedIn lets us keep them. */
+  async pruneLinkedIn(): Promise<number> {
+    const [posts, audience] = await Promise.all([
+      this.snapshots.query(
+        `DELETE FROM post_metric_snapshots s
+          USING post_targets t, social_accounts a
+          WHERE t.id = s."targetId" AND a.id = t."accountId"
+            AND a.platform::text = ANY($1)
+            AND s."capturedAt" < now() - make_interval(days => $2)`,
+        [LINKEDIN_PLATFORMS, LINKEDIN_KEEP_DAYS],
+      ),
+      this.snapshots.query(
+        `DELETE FROM account_stat_snapshots s
+          USING social_accounts a
+          WHERE a.id = s."accountId"
+            AND a.platform::text = ANY($1)
+            AND s."capturedAt" < now() - make_interval(days => $2)`,
+        [LINKEDIN_PLATFORMS, LINKEDIN_KEEP_DAYS],
+      ),
+    ]);
+    // pg's DELETE result is [rows, count].
+    return Number(posts[1] ?? 0) + Number(audience[1] ?? 0);
+  }
 
   /**
    * Captures fresh metrics for recently published targets: every workspace's

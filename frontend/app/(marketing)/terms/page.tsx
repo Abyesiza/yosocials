@@ -176,8 +176,18 @@ const sections: LegalSection[] = [
   },
   {
     id: "contact",
-    title: "Contact",
-    body: <p>{LEGAL.product} is owned and operated by {LEGAL.legalEntity}. Email: <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>.</p>,
+    title: "Contact and support",
+    body: (
+      <>
+        <p>{LEGAL.product} is owned and operated by {LEGAL.legalEntity}.</p>
+        <p>
+          <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a> is our support and general contact address. Write to it
+          for help using {LEGAL.product}, problems with a connected account, bug reports, questions about these terms, or legal notices.
+          When you are logged in you can also ask us from <Link href="/support">Help and support</Link>. We usually reply within one
+          working day.
+        </p>
+      </>
+    ),
   },
 ];
 

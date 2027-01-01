@@ -69,7 +69,7 @@ export class AccountsService {
     };
   }
 
-  /** Finishes an OAuth sign-in and connects (or reconnects) the account. */
+  /** Finishes an OAuth sign-in and connects (or reconnects) its accounts. Returns the first. */
   async finishOAuth(
     ctx: { workspaceId: string; userId: string },
     platform: Platform,
@@ -80,15 +80,21 @@ export class AccountsService {
     const oauth = this.oauthOf(provider);
     this.states.verify(state, { ...ctx, platform });
     const rejected = `${provider.displayName} didn’t accept the sign-in`;
-    const credentials = await this.verifyOrReject(
+    const exchanged = await this.verifyOrReject(
       () => oauth.exchange(code, this.states.codeVerifier(state)),
       rejected,
     );
-    const verified = await this.verifyOrReject(
-      () => provider.verify(credentials),
-      rejected,
-    );
-    return this.save(ctx.workspaceId, platform, credentials, verified, {});
+    const saved: SocialAccount[] = [];
+    for (const credentials of [exchanged].flat()) {
+      const verified = await this.verifyOrReject(
+        () => provider.verify(credentials),
+        rejected,
+      );
+      saved.push(
+        await this.save(ctx.workspaceId, platform, credentials, verified, {}),
+      );
+    }
+    return saved[0];
   }
 
   /** Live account details a platform needs shown before posting (TikTok). */

@@ -8,6 +8,7 @@ import { RowsSkeleton } from "@/app/components/skeletons";
 import { api, useApi } from "@/app/lib/api/client";
 import type { Page, TicketCategory, TicketDetail, TicketSummary } from "@/app/lib/api/types";
 import { timeAgo } from "@/app/lib/format";
+import { SITE } from "@/app/lib/site";
 
 /** A person's support tickets: ask a question, follow the replies. */
 export function SupportView() {
@@ -22,7 +23,7 @@ export function SupportView() {
       <PageHeader
         eyebrow="Help"
         title="Help and support"
-        subtitle="Ask us anything about Aby Socials. We usually reply within one working day."
+        subtitle={<>Ask us anything about Aby Socials here, or email <a href={`mailto:${SITE.email.support}`} className="text-foreground underline">{SITE.email.support}</a>. We usually reply within one working day.</>}
         actions={!showForm && <Button onClick={() => { setComposing(true); setSelected(null); }}><LuPlus className="h-4 w-4" aria-hidden /> New question</Button>}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">

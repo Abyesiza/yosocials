@@ -18,7 +18,7 @@ const sections: LegalSection[] = [
       <p>
         {LEGAL.product} ({SITE.domain}) is owned and operated by {LEGAL.legalEntity} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). We are
         the controller of the personal data described here. Questions about privacy go to{" "}
-        <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a>.
+        <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a>, which is also our support address.
       </p>
     ),
   },
@@ -219,12 +219,23 @@ const sections: LegalSection[] = [
   {
     id: "children",
     title: "Children",
-    body: <p>{LEGAL.product} is not directed to children under {LEGAL.minimumAge}, and we do not knowingly collect their data. If you think a child has given us data, contact us and we will delete it.</p>,
+    body: <p>{LEGAL.product} is not directed to children under {LEGAL.minimumAge}, and we do not knowingly collect their data. If you think a child has given us data, email <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a> and we will delete it.</p>,
   },
   {
     id: "changes",
     title: "Changes to this policy",
     body: <p>If we make material changes, we will update the effective date above and tell you by email or in the app before they take effect.</p>,
+  },
+  {
+    id: "contact",
+    title: "Contact",
+    body: (
+      <p>
+        Email <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a> for privacy requests, data deletion and general support.
+        {" "}{LEGAL.legalEntity} handles every message sent there. When you are logged in you can also ask us from{" "}
+        <Link href="/support">Help and support</Link>.
+      </p>
+    ),
   },
 ];
 

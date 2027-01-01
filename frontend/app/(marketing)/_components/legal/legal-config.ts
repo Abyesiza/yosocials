@@ -7,7 +7,7 @@ export const LEGAL = {
   contactEmail: SITE.email.support,
   privacyEmail: SITE.email.privacy,
   minimumAge: 13,
-  effectiveDate: "28 November 2026",
+  effectiveDate: "1 January 2027",
 } as const;
 
 /** Official policies of the platforms users can connect (see app/lib/platforms.ts). */

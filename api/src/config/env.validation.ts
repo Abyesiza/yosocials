@@ -200,7 +200,36 @@ export class EnvironmentVariables {
   })
   LINKEDIN_SCOPES = 'openid profile w_member_social';
 
-  /** LinkedIn API version (YYYYMM). Each version is retired about a year after release. */
+  /**
+   * The Community Management app for company Pages: a second LinkedIn app,
+   * because LinkedIn only grants that product to an app with no other
+   * products. LinkedIn Pages stay unavailable until all three are set.
+   */
+  @IsOptional()
+  @IsString()
+  LINKEDIN_PAGES_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  LINKEDIN_PAGES_CLIENT_SECRET?: string;
+
+  /** Must match an Authorized redirect URL on the Pages app exactly. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true })
+  LINKEDIN_PAGES_REDIRECT_URI?: string;
+
+  /**
+   * r_basicprofile (who signed in), rw_organization_admin (their Pages, Page
+   * and post statistics, followers), w_organization_social (post as the Page).
+   */
+  @Matches(/^[A-Za-z_.]+( [A-Za-z_.]+)*$/, {
+    message:
+      'LINKEDIN_PAGES_SCOPES must be space-separated, e.g. "r_basicprofile rw_organization_admin w_organization_social"',
+  })
+  LINKEDIN_PAGES_SCOPES =
+    'r_basicprofile rw_organization_admin w_organization_social';
+
+  /** LinkedIn API version (YYYYMM), for both apps. Each version is retired about a year after release. */
   @Matches(/^\d{6}$/)
   LINKEDIN_API_VERSION = '202611';
 

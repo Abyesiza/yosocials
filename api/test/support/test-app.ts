@@ -65,6 +65,10 @@ export async function startTestApp(
     LINKEDIN_REDIRECT_URI:
       'https://abysocials.test/integrations/linkedin/callback',
     LINKEDIN_SCOPES: 'openid profile w_member_social r_member_postAnalytics',
+    LINKEDIN_PAGES_CLIENT_ID: 'li-pages-client-id',
+    LINKEDIN_PAGES_CLIENT_SECRET: 'li-pages-client-secret',
+    LINKEDIN_PAGES_REDIRECT_URI:
+      'https://abysocials.test/integrations/linkedin_page/callback',
     META_APP_ID: 'meta-app-id',
     META_APP_SECRET: 'meta-app-secret',
     INSTAGRAM_REDIRECT_URI:

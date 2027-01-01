@@ -13,6 +13,8 @@ export enum Platform {
   TikTok = 'tiktok',
   X = 'x',
   LinkedIn = 'linkedin',
+  /** Company Pages, on a separate LinkedIn app (Community Management API). */
+  LinkedInPage = 'linkedin_page',
   Instagram = 'instagram',
   YouTube = 'youtube',
 }

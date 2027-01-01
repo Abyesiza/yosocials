@@ -31,7 +31,10 @@ export function AccountsView() {
 
       {connected && (
         <p role="status" className="mb-6 flex items-center gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
-          <LuCircleCheck className="h-4 w-4 shrink-0" aria-hidden /> {platformLabel(connected)} account connected. You can post to it now.
+          <LuCircleCheck className="h-4 w-4 shrink-0" aria-hidden />
+          {connected === "linkedin_page"
+            ? "Your LinkedIn Pages are connected. You can post to them now."
+            : `${platformLabel(connected)} account connected. You can post to it now.`}
           <button type="button" onClick={dismiss} className="ml-auto text-xs font-semibold underline underline-offset-4">Dismiss</button>
         </p>
       )}
