@@ -11,10 +11,10 @@ import type { ProviderSessionStore } from '../../interfaces/provider-session-sto
 import { ProviderSessionsService } from '../../sessions/provider-sessions.service.js';
 import type {
   InstagramUser,
+  MetaDebugToken,
   MetaErrorBody,
   MetaPage,
   MetaPaged,
-  MetaPermission,
   MetaTokenResponse,
 } from './instagram.types.js';
 
@@ -23,15 +23,26 @@ const DIALOG_HOST = 'www.facebook.com';
 
 /**
  * What we keep for one Instagram account, encrypted in the session store.
- * Calls use the Page token: made from a long-lived user token it doesn't
- * expire, so scheduled posts keep working until the person removes access.
+ * Either token doesn't expire, so scheduled posts keep working until the
+ * person removes access:
+ * - Unified Login (a configuration with a system-user token): the business
+ *   integration system user token itself, in `accessToken`.
+ * - A user-token configuration: the Page token of the linked Facebook Page,
+ *   made from a long-lived user token.
  */
 export interface InstagramSession {
-  pageId: string;
-  pageAccessToken: string;
-  /** Permissions the person granted, from `/me/permissions`. */
+  accessToken?: string;
+  pageId?: string;
+  pageAccessToken?: string;
+  /** Permissions the person granted, from `/debug_token`. */
   scopes: string[];
 }
+
+/** Permissions whose granted assets are the Instagram accounts the person chose. */
+const ACCOUNT_SCOPES = new Set([
+  'instagram_basic',
+  'instagram_content_publish',
+]);
 
 /** One Instagram account's Graph calls, with its token already loaded. */
 export interface GraphAccount {
@@ -53,9 +64,9 @@ export type CallInit = Pick<
 >;
 
 /**
- * Graph API client for Instagram accounts linked to Facebook Pages: the
- * Facebook Login handshake, per-account Page tokens, and calls with Meta's
- * errors turned into PlatformApiErrors.
+ * Graph API client for Instagram professional accounts: the Facebook Login
+ * for Business handshake (Unified Login or Page-linked), per-account tokens,
+ * and calls with Meta's errors turned into PlatformApiErrors.
  */
 @Injectable()
 export class InstagramApi {
@@ -90,44 +101,34 @@ export class InstagramApi {
       redirect_uri: redirectUri,
       state,
       response_type: 'code',
+      // System-user token configurations need the code grant, and Meta only
+      // honours response_type=code for them with this override.
       ...(this.configId
-        ? { config_id: this.configId }
+        ? { config_id: this.configId, override_default_response_type: 'true' }
         : { scope: this.scopes }),
     }).toString();
     return url.toString();
   }
 
   /**
-   * Trades the code for a long-lived user token, finds the first Page with an
-   * Instagram professional account, and stores that Page's token. Returns the
-   * Instagram user id.
+   * Trades the code for a token and stores one session per Instagram account
+   * it can publish to. Returns the Instagram user ids.
+   *
+   * A system-user token (Unified Login, where people can sign in with
+   * Instagram) doesn't expire and lists the chosen Instagram accounts in
+   * `granular_scopes`, so no Facebook Page is needed. A user token is made
+   * long-lived and swapped for the token of the Page linked to Instagram.
    */
-  async exchangeCode(code: string): Promise<string> {
+  async exchangeCode(code: string): Promise<string[]> {
     const { appId, appSecret, redirectUri } = this.app();
-    const short = await this.token({
+    const first = await this.token({
       client_id: appId,
       client_secret: appSecret,
       redirect_uri: redirectUri,
       code,
     });
-    const long = await this.token({
-      grant_type: 'fb_exchange_token',
-      client_id: appId,
-      client_secret: appSecret,
-      fb_exchange_token: short.access_token,
-    });
-
-    const userToken = long.access_token;
-    const [pages, permissions] = await Promise.all([
-      this.get<MetaPaged<MetaPage>>(userToken, '/me/accounts', {
-        fields: 'id,name,access_token,instagram_business_account',
-        limit: '100',
-      }),
-      this.get<MetaPaged<MetaPermission>>(userToken, '/me/permissions'),
-    ]);
-    const scopes = permissions.data
-      .filter((p) => p.status === 'granted')
-      .map((p) => p.permission);
+    const info = await this.debugToken(first.access_token);
+    const scopes = info.scopes ?? [];
     if (!scopes.includes('instagram_content_publish')) {
       throw new PlatformApiError(
         'Instagram didn’t give Aby Socials permission to post. Connect again and keep every permission switched on.',
@@ -136,21 +137,47 @@ export class InstagramApi {
       );
     }
 
-    const page = pages.data.find((p) => p.instagram_business_account);
-    if (!page) {
-      throw new PlatformApiError(
-        'We couldn’t find an Instagram professional account on the Facebook Pages you shared. Switch Instagram to a Business or Creator account, link it to a Facebook Page, then connect again and choose that Page.',
-        400,
-        false,
-      );
+    if (info.type !== 'USER') {
+      const igUserIds = [
+        ...new Set(
+          (info.granular_scopes ?? [])
+            .filter((g) => ACCOUNT_SCOPES.has(g.scope))
+            .flatMap((g) => g.target_ids ?? []),
+        ),
+      ];
+      if (igUserIds.length === 0) throw noAccount();
+      for (const igUserId of igUserIds) {
+        await this.sessions.save(this.key(igUserId), Platform.Instagram, {
+          accessToken: first.access_token,
+          scopes,
+        } satisfies InstagramSession);
+      }
+      return igUserIds;
     }
+
+    const long = await this.token({
+      grant_type: 'fb_exchange_token',
+      client_id: appId,
+      client_secret: appSecret,
+      fb_exchange_token: first.access_token,
+    });
+    const pages = await this.get<MetaPaged<MetaPage>>(
+      long.access_token,
+      '/me/accounts',
+      {
+        fields: 'id,name,access_token,instagram_business_account',
+        limit: '100',
+      },
+    );
+    const page = pages.data.find((p) => p.instagram_business_account);
+    if (!page) throw noAccount();
     const igUserId = page.instagram_business_account!.id;
     await this.sessions.save(this.key(igUserId), Platform.Instagram, {
       pageId: page.id,
       pageAccessToken: page.access_token,
       scopes,
     } satisfies InstagramSession);
-    return igUserId;
+    return [igUserId];
   }
 
   async user(igUserId: string): Promise<InstagramUser> {
@@ -168,22 +195,21 @@ export class InstagramApi {
    * `withLock`, where loading the session again would need a second connection.
    */
   async account(igUserId: string): Promise<GraphAccount> {
-    const { pageAccessToken } = await this.session(igUserId);
+    const token = await this.accessToken(igUserId);
     return {
       igUserId,
       call: <T>(path: string, init: CallInit = {}) =>
-        this.send<T>(pageAccessToken, path, init),
+        this.send<T>(token, path, init),
     };
   }
 
-  /** Calls the Graph API with the account's Page token. */
+  /** Calls the Graph API with the account's token. */
   async call<T>(
     igUserId: string,
     path: string,
     init: CallInit = {},
   ): Promise<T> {
-    const { pageAccessToken } = await this.session(igUserId);
-    return this.send<T>(pageAccessToken, path, init);
+    return this.send<T>(await this.accessToken(igUserId), path, init);
   }
 
   /** Runs `fn` holding a lock on `key`, with a store on the locked transaction. */
@@ -194,9 +220,27 @@ export class InstagramApi {
     return this.sessions.withLock(key, fn);
   }
 
-  /** Forgets the account's tokens. Revoking at Meta would remove every Page the person shared. */
+  /** Forgets the account's token. Revoking at Meta would remove every account the person shared. */
   async forget(igUserId: string): Promise<void> {
     await this.sessions.remove(this.key(igUserId));
+  }
+
+  private async accessToken(igUserId: string): Promise<string> {
+    const session = await this.session(igUserId);
+    const token = session.accessToken ?? session.pageAccessToken;
+    if (!token) throw new PlatformApiError(RECONNECT, 401, false);
+    return token;
+  }
+
+  /** What Meta says about a token: its type, permissions and granted assets. */
+  private async debugToken(token: string): Promise<MetaDebugToken['data']> {
+    const { appId, appSecret } = this.app();
+    const res = await this.get<MetaDebugToken>(
+      `${appId}|${appSecret}`,
+      '/debug_token',
+      { input_token: token },
+    );
+    return res.data;
   }
 
   private async session(igUserId: string): Promise<InstagramSession> {
@@ -272,6 +316,14 @@ export class InstagramApi {
       redirectUri: this.redirectUri,
     };
   }
+}
+
+function noAccount(): PlatformApiError {
+  return new PlatformApiError(
+    'We couldn’t find an Instagram professional account in what you shared. Make sure Instagram is a Business or Creator account, then connect again and choose that account.',
+    400,
+    false,
+  );
 }
 
 /** Turns a Graph API error into a PlatformApiError with a message people can act on. */

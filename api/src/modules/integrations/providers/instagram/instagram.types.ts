@@ -7,9 +7,18 @@ export interface MetaTokenResponse {
   expires_in?: number;
 }
 
-export interface MetaPermission {
-  permission: string;
-  status: 'granted' | 'declined' | 'expired';
+/** `GET /debug_token`: what Meta knows about a token. */
+export interface MetaDebugToken {
+  data: {
+    /** USER for user tokens; system-user tokens from Unified Login aren't USER. */
+    type?: string;
+    is_valid?: boolean;
+    /** Seconds since the epoch; 0 for tokens that don't expire. */
+    expires_at?: number;
+    scopes?: string[];
+    /** Each permission's granted assets; Instagram permissions list Instagram user ids. */
+    granular_scopes?: { scope: string; target_ids?: string[] }[];
+  };
 }
 
 /** A Facebook Page from `/me/accounts`, with its linked Instagram account. */

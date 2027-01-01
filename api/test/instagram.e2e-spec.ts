@@ -92,9 +92,14 @@ function stub() {
         ],
       },
     }),
-    [`GET ${GRAPH}/me/permissions`]: () => ({
+    [`GET ${GRAPH}/debug_token`]: () => ({
       body: {
-        data: granted.map((permission) => ({ permission, status: 'granted' })),
+        data: {
+          type: 'USER',
+          is_valid: true,
+          scopes: granted,
+          granular_scopes: [{ scope: 'instagram_basic', target_ids: [IG] }],
+        },
       },
     }),
     [`POST ${GRAPH}/${IG}/media`]: (req) => {
@@ -256,6 +261,13 @@ describe('Instagram', () => {
       status: 'active',
     });
     igId = res.body.id;
+
+    // The token is checked with the app token, which reports a user token.
+    const [debug] = sent(`${GRAPH}/debug_token`);
+    expect(debug.url.searchParams.get('input_token')).toBe('short-lived-token');
+    expect(debug.headers.authorization).toBe(
+      'Bearer meta-app-id|meta-app-secret',
+    );
 
     const [short, long] = sent(`${GRAPH}/oauth/access_token`);
     expect(Object.fromEntries(short.url.searchParams)).toEqual({

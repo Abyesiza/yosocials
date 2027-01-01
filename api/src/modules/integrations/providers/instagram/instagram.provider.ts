@@ -22,7 +22,7 @@ import type {
   InstagramMedia,
 } from './instagram.types.js';
 
-/** Stored per account. The Page token lives in the session store under the Instagram user id. */
+/** Stored per account. The token lives in the session store under the Instagram user id. */
 export interface InstagramCredentials {
   igUserId: string;
 }
@@ -112,14 +112,15 @@ export class InstagramProvider implements PlatformProvider<InstagramCredentials>
     this.oauth = {
       isConfigured: () => api.isConfigured(),
       authorizeUrl: (state) => api.authorizeUrl(state),
-      exchange: async (code) => ({ igUserId: await api.exchangeCode(code) }),
+      exchange: async (code) =>
+        (await api.exchangeCode(code)).map((igUserId) => ({ igUserId })),
     };
   }
 
   parseCredentials(): Promise<InstagramCredentials> {
     return Promise.reject(
       new BadRequestException(
-        'Instagram connects with “Continue with Facebook”, so there’s nothing to paste.',
+        'Instagram connects with “Continue with Instagram”, so there’s nothing to paste.',
       ),
     );
   }

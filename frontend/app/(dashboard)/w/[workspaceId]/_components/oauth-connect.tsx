@@ -68,18 +68,18 @@ const SPECS: Partial<Record<Platform, OAuthSpec>> = {
   },
   instagram: {
     intro:
-      "Sign in with Facebook and choose the Facebook Page linked to your Instagram professional account. Aby Socials never sees your Facebook or Instagram password.",
+      "Sign in with Instagram or Facebook and choose the Instagram accounts to connect. Aby Socials never sees your Instagram or Facebook password.",
     permissions: [
       "Read your Instagram username, name and profile picture, so you can tell which account is connected.",
       "Publish photos, carousels and Reels you write or approve in Aby Socials to that Instagram account. Nothing is posted without you.",
       "Read views, reach, likes, comments, shares and saves of posts made through Aby Socials.",
     ],
     notes: [
-      "Instagram must be a Business or Creator account linked to a Facebook Page. Personal accounts can’t be connected.",
+      "Instagram must be a Business or Creator account. Personal accounts can’t be connected.",
       "Aby Socials doesn’t read your messages, comment, like, follow or post stories for you.",
       "You can remove access at any time in Facebook: Settings and privacy → Settings → Business integrations.",
     ],
-    signInWith: "Facebook",
+    signInWith: "Instagram",
   },
   youtube: {
     intro: "Sign in with Google and choose your YouTube channel. Aby Socials never sees your Google password.",
